@@ -2,9 +2,10 @@
 
 usage: python scripts/fetch_model.py <base_url_or_dir> <name> <version> [--models models]
 
-The source holds `manifest.json` and the file it names (`onnx_file`). Nothing is trusted until the ONNX
-file matches `onnx_sha256` in the manifest, and a failed download leaves nothing behind. Files are never
-committed (`models/` is ignored); the source is a Kaggle output, a release asset or a local directory.
+The source holds `manifest.json` and the file it names (`onnx_file`). Nothing is trusted until the
+ONNX file matches `onnx_sha256` in the manifest, and a failed download leaves nothing behind. Files
+are never committed (`models/` is ignored); the source is a Kaggle output, a release asset or a
+local directory.
 """
 
 from __future__ import annotations
@@ -22,7 +23,8 @@ from defectsvc import manifest
 
 def _get(source: str, name: str, dest: Path) -> None:
     if "://" in source:
-        with urllib.request.urlopen(f"{source.rstrip('/')}/{name}", timeout=60) as r, dest.open("wb") as f:
+        url = f"{source.rstrip('/')}/{name}"
+        with urllib.request.urlopen(url, timeout=60) as r, dest.open("wb") as f:  # noqa: S310
             shutil.copyfileobj(r, f)
     else:
         shutil.copyfile(Path(source) / name, dest)
