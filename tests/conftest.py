@@ -11,8 +11,8 @@ from onnx import TensorProto, helper, numpy_helper
 from defectsvc import CLASSES, HEIGHT, WIDTH
 from defectsvc.manifest import sha256_file
 
-# seg_k = sigmoid(scale_k * (image - 0.5)); cls = max over pixels of seg. Bright images fire classes 0 and 2,
-# dark images fire classes 1 and 3 (negative scale).
+# seg_k = sigmoid(scale_k * (image - 0.5)); cls = max over pixels of seg.
+# Bright images fire classes 0 and 2, dark images fire classes 1 and 3 (negative scale).
 SCALES = np.array([30.0, -30.0, 30.0, -30.0], dtype=np.float32).reshape(4, 1, 1)
 
 
