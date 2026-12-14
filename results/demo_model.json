@@ -1,0 +1,15 @@
+{
+ "date": "2026-12-14 15:08 UTC",
+ "commit": "a30c35c",
+ "model": "demo/1",
+ "data": "120 synthetic held-out images (seeds 1,000,000+), defect rate 0.5 per class",
+ "dice_per_class": {
+  "defect_a": 0.48333333333333334,
+  "defect_b": 0.4083333333333333,
+  "defect_c": 0.6252061284729482,
+  "defect_d": 0.8047511976987771
+ },
+ "dice_mean": 0.5804059982095979,
+ "ms_per_image_batch8_cpu_1thread": 62.218819750000876,
+ "machine": "x86_64, Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39"
+}
