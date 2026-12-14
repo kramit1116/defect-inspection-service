@@ -1,0 +1,44 @@
+# One Postgres pod for the release state and review items. Not highly available: a real
+# deployment would use a managed database; the app only needs DATABASE_URL.
+apiVersion: v1
+kind: Secret
+metadata: {name: defectsvc-secrets}
+stringData:
+  DATABASE_URL: postgresql://defect:defect@postgres:5432/defect
+  ADMIN_TOKEN: change-me
+  POSTGRES_PASSWORD: defect
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata: {name: postgres}
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata: {labels: {app: postgres}}
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16
+          env:
+            - {name: POSTGRES_USER, value: defect}
+            - {name: POSTGRES_DB, value: defect}
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: defectsvc-secrets, key: POSTGRES_PASSWORD}}
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, defect]}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: {requests: {storage: 1Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: postgres}
+spec:
+  selector: {app: postgres}
+  ports: [{port: 5432}]
