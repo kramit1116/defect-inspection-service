@@ -21,9 +21,14 @@
   model, not the distilled student. That file was produced before the code was committed, so rerun `make eval-demo`
   to refresh it with a clean commit hash.
 
+- M5: `router.py` (hash routing), `store.py` (versioned state + audit; memory and Postgres, racing writers tested),
+  `rollout.py` (rollback rule), `compare.py`, `fleet.py`, release logic and admin API in `app.py`, env entry point
+  `main.py`. Canary failure falls back to primary so callers see no error; shadow failures are swallowed and counted.
+  Postgres tests run when `DEFECT_TEST_DSN` is set (skipped otherwise; CI must set it with a postgres service).
+
 ## Next
 - M1 Kaggle teacher probe notebook in `kaggle/`, submit via control repo `jobs/`.
-- M5 registry/shadow/canary/rollback (Postgres), M6 drift, M7 review UI, M8 compose/k8s, M9 measurements, README.
+- M6 drift, M7 review UI, M8 compose/k8s, M9 measurements, README.
 - Push `claude/ci` once when a stage ends.
 
 ## Known problems
