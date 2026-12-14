@@ -30,7 +30,7 @@ python scripts/smoke.py http://localhost:8000
 
 replicas() { kubectl -n defectsvc get deploy/api -o jsonpath='{.status.readyReplicas}'; }
 echo "replicas before load: $(replicas)"
-python scripts/load.py http://localhost:8000 --seconds 90 --concurrency 64 &
+python scripts/load.py http://localhost:8080 --seconds 90 --concurrency 64 &
 LOAD=$!
 peak=1
 for _ in $(seq 24); do

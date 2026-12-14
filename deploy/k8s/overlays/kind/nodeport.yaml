@@ -1,0 +1,8 @@
+# kind only: lets the load generator reach the pods through the node (hostPort 8080 in kind-config.yaml).
+apiVersion: v1
+kind: Service
+metadata: {name: api-nodeport, namespace: defectsvc}
+spec:
+  type: NodePort
+  selector: {app: api}
+  ports: [{name: http, port: 8000, targetPort: http, nodePort: 30080}]

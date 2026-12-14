@@ -38,6 +38,7 @@ async def worker(client: httpx.AsyncClient, images: list[bytes], end: float, k: 
             code = r.status_code
         except httpx.HTTPError:
             code = 0
+            await asyncio.sleep(0.05)  # do not spin on connection errors
         codes[code] = codes.get(code, 0) + 1
         if code == 200:
             lat.append(time.perf_counter() - t)
