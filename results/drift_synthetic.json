@@ -1,0 +1,46 @@
+{
+ "synthetic": true,
+ "date": "2026-12-14",
+ "commit": "f4e319c",
+ "hardware": "x86_64",
+ "model": "demo/1",
+ "window": 300,
+ "check_every": 10,
+ "psi_level": 0.25,
+ "reference_images": 600,
+ "results": {
+  "unshifted": {
+   "images": 3000,
+   "checks": 270,
+   "alerting_checks": 0,
+   "alert_check_rate": 0.0
+  },
+  "brightness_plus_0.08": {
+   "detected": true,
+   "images_until_alert": 150,
+   "top_features": {
+    "brightness": 2.1066464847172646,
+    "dark_share": 0.99703036488084,
+    "defect_c.area": 0.6957206891280701
+   }
+  },
+  "blur_sigma_1.5": {
+   "detected": true,
+   "images_until_alert": 70,
+   "top_features": {
+    "sharpness": 8.283089355027482,
+    "defect_b.score": 6.301348855820821,
+    "defect_a.score": 5.825250425634632
+   }
+  },
+  "defect_rate_0.5_to_0.8": {
+   "detected": true,
+   "images_until_alert": 140,
+   "top_features": {
+    "defect_a.score": 0.9527682961387528,
+    "contrast": 0.8328992167557399,
+    "defect_d.score": 0.6829518689381693
+   }
+  }
+ }
+}

@@ -26,9 +26,16 @@
   `main.py`. Canary failure falls back to primary so callers see no error; shadow failures are swallowed and counted.
   Postgres tests run when `DEFECT_TEST_DSN` is set (skipped otherwise; CI must set it with a postgres service).
 
+- M6: `drift.py` (PSI over brightness, contrast, sharpness, dark/bright share, per-class presence/area/score;
+  profile = aggregate bin shares only), gauges `drift_psi{feature}` in the app, `deploy/prometheus/alerts.yml`
+  (tested against the exported metric names), `scripts/drift_experiment.py` -> `results/drift_synthetic.json`
+  (synthetic stream, demo model): no alert in 270 checks on an unshifted stream; detection after 70 images (blur),
+  140 (defect rate 0.5 to 0.8) and 150 (brightness +0.08). Note: PSI noise with 10 bins and 300 images is 0.05 to
+  0.13, which is why the alert level is 0.25.
+
 ## Next
 - M1 Kaggle teacher probe notebook in `kaggle/`, submit via control repo `jobs/`.
-- M6 drift, M7 review UI, M8 compose/k8s, M9 measurements, README.
+- M7 review UI, M8 compose/k8s, M9 measurements, README.
 - Push `claude/ci` once when a stage ends.
 
 ## Known problems
