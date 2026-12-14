@@ -1,10 +1,10 @@
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from test_app import png, post
 
 from defectsvc.app import create_app
 from defectsvc.drift import build_profile, save_profile
+from test_app import png, post
 
 
 @pytest.fixture
