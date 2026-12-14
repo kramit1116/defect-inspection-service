@@ -1,0 +1,32 @@
+groups:
+  - name: defectsvc
+    rules:
+      - alert: InputDrift
+        expr: max(drift_psi{feature=~"brightness|contrast|sharpness|dark_share|bright_share"}) > 0.25
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Input images no longer look like the reference (PSI above 0.25)"
+      - alert: OutputDrift
+        expr: max(drift_psi{feature=~"defect_.*"}) > 0.25
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Model outputs (presence rate, area or score) shifted from the reference"
+      - alert: CanaryRolledBack
+        expr: increase(auto_rollback_total[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "A canary was rolled back automatically; see /admin/v1/audit"
+      - alert: QueueBuildingUp
+        expr: avg(queue_depth) > 32
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "Requests are waiting for the model; add pods or cut load"
+      - alert: ShadowDisagrees
+        expr: sum(rate(shadow_presence_flips_total[10m])) / sum(rate(shadow_total{outcome="ok"}[10m])) > 0.2
+        for: 5m
+        labels: {severity: info}
+        annotations:
+          summary: "Shadow model flips presence on over 20% of images"
