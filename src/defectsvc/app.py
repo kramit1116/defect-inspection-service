@@ -28,6 +28,8 @@ from .drift import DriftMonitor, image_features, output_features
 from .engine import Engine, Result
 from .fleet import EngineFactory, Fleet, UnknownModel
 from .inputs import MAX_BATCH, MAX_BYTES, InvalidImage, decode_image
+from .review import Gate, ReviewStore
+from .review_api import review_router
 from .rollout import Monitor, Rule
 from .router import ReleaseState, StateError, route
 from .store import Conflict, MemoryStore, StateStore
@@ -56,6 +58,8 @@ def create_app(
     max_batch: int = 8, max_wait_ms: float = 5.0, max_queue: int = 64,
     rule: Rule | None = None, engine_factory: EngineFactory = Engine,
     drift_window: int = 500, drift_min_rows: int = 200,
+    review_store: ReviewStore | None = None, review_gate: Gate | None = None,
+    snapshot_dir: Path | None = None,
 ) -> FastAPI:  # fmt: skip
     """Give `model_dir` (models/<name>/<version>) for a single model, or `models_root` and a `store`
     that says which versions are live. With no `admin_token` the admin API does not exist."""
@@ -94,6 +98,7 @@ def create_app(
     m_drift = Gauge(
         "drift_psi", "PSI of a feature over the last window vs reference", ["feature"], registry=reg
     )
+    m_review = Gauge("review_items", "Review items by status", ["status"], registry=reg)
     drift: dict[str, Any] = {"monitor": None, "n": 0, "features": set()}
 
     def on_batch(_key: str, size: int, depth: int) -> None:
@@ -155,6 +160,10 @@ def create_app(
         await fleet.stop()
 
     app = FastAPI(title="defect inspection service", lifespan=lifespan)
+
+    def is_demo(key: str) -> bool:
+        loaded = fleet.get(key)
+        return loaded is not None and loaded.engine.manifest.kind == "demo"
 
     @app.exception_handler(InvalidImage)
     async def bad_image(_: Request, e: InvalidImage) -> JSONResponse:
@@ -242,6 +251,9 @@ def create_app(
                 for feature, score in dm.scores().items():
                     m_drift.labels(feature).set(score)
                     drift["features"].add(feature)
+        if review_gate is not None and role == "primary":
+            masks = {k: v.rle for k, v in res.classes.items()}
+            await asyncio.to_thread(review_gate.offer, data, served_key, res.uncertainty, masks)
         if r.shadow:
             t = asyncio.create_task(run_shadow(r.shadow, image, res))
             shadow_tasks.add(t)
@@ -298,6 +310,10 @@ def create_app(
     @app.get("/metrics")
     async def metrics() -> Response:
         m_depth.set(fleet.depth())
+        if review_store is not None:
+            counts = await asyncio.to_thread(review_store.counts)
+            for status, n in counts.items():
+                m_review.labels(status).set(n)
         return Response(generate_latest(reg), media_type="text/plain; version=0.0.4")
 
     # ---- admin: release control -------------------------------------------------------------
@@ -310,6 +326,9 @@ def create_app(
             ):
                 raise HTTPException(401, "admin token required")
             return "admin"
+
+        if review_store is not None:
+            app.include_router(review_router(review_store, auth, snapshot_dir, is_demo))
 
         @app.get("/admin/v1/state")
         async def get_state(_: str = Depends(auth)) -> dict[str, Any]:
