@@ -56,3 +56,4 @@ input[type="range"] { width: 100%; min-height: 32px; }
 .area { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .vis { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); min-height: 44px; }
 .vis input { width: 20px; height: 20px; }
+[hidden] { display: none !important; }
