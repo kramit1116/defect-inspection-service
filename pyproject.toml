@@ -1,0 +1,31 @@
+[project]
+name = "defectsvc"
+version = "0.1.0"
+description = "Surface defect segmentation service: distilled model, ONNX serving, release control, drift, review loop"
+requires-python = ">=3.11"
+dependencies = ["numpy>=2.0", "pillow>=11"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
