@@ -3,7 +3,7 @@ name = "defectsvc"
 version = "0.1.0"
 description = "Surface defect segmentation service: distilled model, ONNX serving, release control, drift, review loop"
 requires-python = ">=3.11"
-dependencies = ["numpy>=2.0", "pillow>=11"]
+dependencies = ["numpy>=2.0", "pillow>=11", "scipy>=1.14"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
@@ -25,6 +25,10 @@ select = ["E", "F", "I", "B", "UP"]
 [tool.mypy]
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["scipy.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
