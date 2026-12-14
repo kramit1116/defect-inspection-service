@@ -1,4 +1,4 @@
-"""Run-length encoding in the competition format: column-major, 1-based starts, `start length` pairs."""
+"""Run-length encoding in the competition format: column-major, 1-based starts, (start, length) pairs."""
 
 from __future__ import annotations
 
