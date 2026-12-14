@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review queue · defect inspection</title>
+<link rel="stylesheet" href="/review/static/review.css">
+</head>
+<body>
+<header class="bar">
+  <h1>Review queue</h1>
+  <p id="counts" class="counts" aria-live="polite"></p>
+  <button id="snapshot" type="button" class="quiet">Freeze snapshot</button>
+</header>
+<div id="demo-banner" class="banner" hidden>Demo model: trained on synthetic images only. Its masks mean nothing on real parts.</div>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+
+<section id="auth" hidden class="panel narrow">
+  <h2>Sign in</h2>
+  <form id="auth-form">
+    <label for="token">Admin token</label>
+    <input id="token" type="password" autocomplete="off" required>
+    <p id="auth-msg" class="hint"></p>
+    <button type="submit" class="primary">Continue</button>
+  </form>
+</section>
+
+<section id="empty" hidden class="panel narrow">
+  <h2>Nothing to review</h2>
+  <p>No image is waiting. Uncertain images appear here as the service sees them.</p>
+  <button id="reload" type="button">Check again</button>
+</section>
+
+<main id="work" hidden class="work">
+  <div class="stage">
+    <p id="meta" class="meta"></p>
+    <div id="scroller" class="scroller">
+      <canvas id="canvas" width="800" height="128" tabindex="0"
+        aria-label="Image with defect masks. Arrow keys move the cursor, space paints, D toggles painting while moving."></canvas>
+    </div>
+    <p class="hint">Arrow keys move the cursor (Shift: 10 px), Space paints or erases, D paints while moving, 1–4 pick a class, B and E pick the tool, [ and ] change the size, Ctrl+Z undoes.</p>
+  </div>
+
+  <div class="tools">
+    <fieldset>
+      <legend>Class</legend>
+      <ul class="classes">
+        <li><button id="cls-defect_a" type="button" class="cls" aria-pressed="true" style="--c:#E69F00"><span class="sw"></span>A<span id="area-defect_a" class="area"></span></button><label class="vis"><input id="vis-defect_a" type="checkbox" checked><span>show A</span></label></li>
+        <li><button id="cls-defect_b" type="button" class="cls" aria-pressed="false" style="--c:#56B4E9"><span class="sw"></span>B<span id="area-defect_b" class="area"></span></button><label class="vis"><input id="vis-defect_b" type="checkbox" checked><span>show B</span></label></li>
+        <li><button id="cls-defect_c" type="button" class="cls" aria-pressed="false" style="--c:#009E73"><span class="sw"></span>C<span id="area-defect_c" class="area"></span></button><label class="vis"><input id="vis-defect_c" type="checkbox" checked><span>show C</span></label></li>
+        <li><button id="cls-defect_d" type="button" class="cls" aria-pressed="false" style="--c:#D55E00"><span class="sw"></span>D<span id="area-defect_d" class="area"></span></button><label class="vis"><input id="vis-defect_d" type="checkbox" checked><span>show D</span></label></li>
+      </ul>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tool</legend>
+      <div class="row">
+        <button id="tool-brush" type="button" aria-pressed="true">Brush</button>
+        <button id="tool-eraser" type="button" aria-pressed="false">Eraser</button>
+      </div>
+      <label for="size" class="lbl">Size <output id="size-out" for="size"></output></label>
+      <input id="size" type="range" min="1" max="40" value="4">
+      <label for="zoom" class="lbl">Zoom</label>
+      <select id="zoom"><option value="fit">Fit to width</option><option value="2">2×</option><option value="4">4×</option></select>
+      <div class="row">
+        <button id="undo" type="button" disabled>Undo</button>
+        <button id="redo" type="button" disabled>Redo</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Decision</legend>
+      <label for="labeller" class="lbl">Your name</label>
+      <input id="labeller" type="text" maxlength="64" autocomplete="name">
+      <div class="row">
+        <button id="accept" type="button" class="primary">Accept as is</button>
+        <button id="save" type="button" class="primary" disabled>Save correction</button>
+        <button id="skip" type="button">Skip</button>
+      </div>
+    </fieldset>
+  </div>
+</main>
+<script type="module" src="/review/static/review.js"></script>
+</body>
+</html>
