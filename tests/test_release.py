@@ -41,8 +41,12 @@ def root(tmp_path):
 def make(root, store, **kw):
     return TestClient(
         create_app(
-            models_root=root, store=store, admin_token="s3cret", poll_seconds=0.05,
-            engine_factory=flaky_factory, **kw,
+            models_root=root,
+            store=store,
+            admin_token="s3cret",
+            poll_seconds=0.05,
+            engine_factory=flaky_factory,
+            **kw,
         )
     )
 
@@ -120,8 +124,11 @@ def test_admin_needs_the_token(root):
 def test_release_then_manual_rollback_with_audit(root):
     with make(root, MemoryStore(ReleaseState("m/1"))) as c:
         assert "m/2" in c.get("/admin/v1/models", headers=AUTH).json()["models"]
-        r = c.post("/admin/v1/release", headers=AUTH,
-                   json={"canary": "m/2", "canary_percent": 100, "reason": "try 2"})
+        r = c.post(
+            "/admin/v1/release",
+            headers=AUTH,
+            json={"canary": "m/2", "canary_percent": 100, "reason": "try 2"},
+        )
         assert r.status_code == 200 and r.json()["version"] == 2
         assert post(c, png(0.9)).json()["model"] == "m/2"
         r = c.post("/admin/v1/rollback", headers=AUTH, params={"reason": "bad masks"})
@@ -134,8 +141,12 @@ def test_release_then_manual_rollback_with_audit(root):
 
 @pytest.mark.parametrize(
     "body",
-    [{"canary": "nope/9", "canary_percent": 5}, {"canary": "m/1", "canary_percent": 5},
-     {"canary": "m/2", "canary_percent": 500}, {"primary": "../etc/x"}],
+    [
+        {"canary": "nope/9", "canary_percent": 5},
+        {"canary": "m/1", "canary_percent": 5},
+        {"canary": "m/2", "canary_percent": 500},
+        {"primary": "../etc/x"},
+    ],
 )
 def test_bad_release_requests_are_refused_and_change_nothing(root, body):
     store = MemoryStore(ReleaseState("m/1"))

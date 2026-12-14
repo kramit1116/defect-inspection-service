@@ -14,8 +14,10 @@ def mask(x0, x1):
 
 def result(masks):
     return Result(
-        {c: ClassResult(bool(m.any()), 0.9, int(m.sum()), rle_codec.encode(m))
-         for c, m in zip(CLASSES, masks, strict=True)},
+        {
+            c: ClassResult(bool(m.any()), 0.9, int(m.sum()), rle_codec.encode(m))
+            for c, m in zip(CLASSES, masks, strict=True)
+        },
         0.0,
     )
 

@@ -32,6 +32,16 @@ files = ["src"]
 module = ["scipy.*", "onnxruntime.*", "onnx.*"]
 ignore_missing_imports = true
 
+# torch is only installed for training and the demo model, not in the lint job
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["defectsvc.demo_model"]
+disallow_subclassing_any = false
+warn_return_any = false
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
