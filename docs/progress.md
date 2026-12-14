@@ -10,12 +10,16 @@
   `batcher.py` (bounded queue, per-caller results, failure isolation). 43 tests pass.
 - `.github/workflows/ci.yml` written with the pinned SHAs (not yet run; push `claude/ci` at a stage end).
 
+- M4 complete: `manifest.py` (checksum-verified), `engine.py` (ONNX session, presence/uncertainty), `app.py`
+  (`/v1/inspect`, `/v1/inspect/batch`, `/healthz`, `/readyz`, `/metrics`, JSON logs). 59 tests pass, including HTTP
+  tests on a hand-built ONNX model (`tests/conftest.py`), concurrency and bad-input cases.
+
 ## Next
-- M4 rest: model manifest, ONNX session wrapper, FastAPI app (`/v1/inspect`, `/healthz`, `/readyz`, `/metrics`,
-  JSON logs), e2e HTTP test. Needs the demo model (M3, needs torch: check it installs) or a hand-built tiny ONNX.
-- M1: teacher probe kernel on Kaggle (locate teacher weights, rebuild split, score teacher). Notebook goes in
-  `kaggle/`, tested on CPU with a tiny sample first, submitted through `jobs/` in portfolio-control.
-- M3/M4 can proceed in the session meanwhile (demo model, inference core).
+- M3 demo model: `make demo-model` (torch installs from PyPI in the session, CPU only): train tiny student on synth
+  images, export ONNX, write manifest, parity test PyTorch vs ONNX.
+- M1 Kaggle teacher probe notebook in `kaggle/`, submit via control repo `jobs/`.
+- M5 registry/shadow/canary/rollback (Postgres), M6 drift, M7 review UI, M8 compose/k8s, M9 measurements, README.
+- Push `claude/ci` once when a stage ends.
 
 ## Known problems
 - Teacher weights location not yet confirmed (see design 3.1 and M1).
