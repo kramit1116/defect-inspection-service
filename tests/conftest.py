@@ -56,3 +56,19 @@ def write_model_dir(root: Path, name="tiny", version="1", kind="demo") -> Path:
 @pytest.fixture
 def model_dir(tmp_path: Path) -> Path:
     return write_model_dir(tmp_path / "models")
+
+
+def write_variant(root: Path, name: str, version: str, scales: list[float]) -> Path:
+    """Another version of the tiny model whose classes respond differently (for release tests)."""
+
+    d = write_model_dir(root, name, version)
+    m = build_tiny_model()
+    for init in m.graph.initializer:
+        if init.name == "scales":
+            arr = np.array(scales, np.float32).reshape(4, 1, 1)
+            init.CopyFrom(numpy_helper.from_array(arr, "scales"))
+    onnx.save(m, str(d / "model.onnx"))
+    raw = json.loads((d / "manifest.json").read_text())
+    raw["onnx_sha256"] = sha256_file(d / "model.onnx")
+    (d / "manifest.json").write_text(json.dumps(raw))
+    return d
