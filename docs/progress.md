@@ -39,10 +39,21 @@
   painting, skip/accept, snapshot twice with the same id, empty state, 390/820 px without sideways scroll.
   It found a real bug (CSS `display:grid` overrode the `hidden` attribute). Screenshots in `docs/img/`.
 
+- M8 (files written, not yet run): `Dockerfile`, `docker-compose.yml` (api, postgres, prometheus, grafana),
+  `deploy/prometheus`, provisioned Grafana dashboard (tests check every queried metric exists), `deploy/k8s`
+  (kustomize base, kind overlay, KEDA ScaledObject on `avg(queue_depth)`), `scripts/kind_test.sh`, `smoke.py`,
+  `load.py`. Docker builds and kind cannot run in the session: they must run in CI on `claude/ci`.
+  First load run of the demo model through the service (1 thread, load generator on the same 4 CPUs):
+  17 img/s, p50 0.9 s at concurrency 16. Not a result to publish; M9 measures properly.
+
 ## Next
-- M1 Kaggle teacher probe notebook in `kaggle/`, submit via control repo `jobs/`.
-- M8 compose/k8s, M9 measurements, README.
-- Push `claude/ci` once when a stage ends.
+- ci.yml: add a Postgres service and `DEFECT_TEST_DSN`, `make ui-check`, the Playwright UI test, then a compose smoke
+  job and the kind job; push `claude/ci` once and fix what breaks (max 3 pushes a day).
+- M1/M2 Kaggle notebooks in `kaggle/` (teacher probe, then distillation and ONNX/INT8 export), submit via control
+  repo `jobs/`. Teacher weights location is still unconfirmed (design 3.1).
+- M9: latency/throughput and cost scripts (results/), README with screenshot (docs/img/review-1440.png exists),
+  architecture diagram, limitations; interview notes in the control repo; fetch_model.py.
+- Registry: `scripts/fetch_model.py` and a "register model" doc.
 
 ## Known problems
 - Teacher weights location not yet confirmed (see design 3.1 and M1).
