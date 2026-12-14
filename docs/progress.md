@@ -14,9 +14,14 @@
   (`/v1/inspect`, `/v1/inspect/batch`, `/healthz`, `/readyz`, `/metrics`, JSON logs). 59 tests pass, including HTTP
   tests on a hand-built ONNX model (`tests/conftest.py`), concurrency and bad-input cases.
 
+- M3: `make demo-model` (about 4 minutes on 4 CPUs, 250 steps) trains `TinyNet` on synthetic images and writes
+  `models/demo/1`; parity test PyTorch vs ONNX below 1e-4 (`tests/test_demo_model.py`, skipped without torch).
+  `make eval-demo` gives `results/demo_model.json`: Dice a 0.48, b 0.41, c 0.63, d 0.80 (mean 0.58) on 120 held-out
+  synthetic images, 62 ms per image at batch 8 on one thread. Weak on the thin and small shapes (a, b); it is a demo
+  model, not the distilled student. That file was produced before the code was committed, so rerun `make eval-demo`
+  to refresh it with a clean commit hash.
+
 ## Next
-- M3 demo model: `make demo-model` (torch installs from PyPI in the session, CPU only): train tiny student on synth
-  images, export ONNX, write manifest, parity test PyTorch vs ONNX.
 - M1 Kaggle teacher probe notebook in `kaggle/`, submit via control repo `jobs/`.
 - M5 registry/shadow/canary/rollback (Postgres), M6 drift, M7 review UI, M8 compose/k8s, M9 measurements, README.
 - Push `claude/ci` once when a stage ends.
