@@ -15,7 +15,7 @@ kind load docker-image defectsvc:dev --name "$CLUSTER"
 
 kubectl apply --server-side -f "https://github.com/kedacore/keda/releases/download/v${KEDA_VERSION}/keda-${KEDA_VERSION}.yaml"
 kubectl -n keda rollout status deploy/keda-operator --timeout=180s
-kubectl -n keda rollout status deploy/keda-operator-metrics-apiserver --timeout=180s
+kubectl -n keda rollout status deploy/keda-metrics-apiserver --timeout=180s
 kubectl apply -f deploy/k8s/prometheus.yaml
 kubectl -n monitoring rollout status deploy/prometheus --timeout=120s
 kubectl apply -k deploy/k8s/overlays/kind

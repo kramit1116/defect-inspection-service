@@ -52,7 +52,7 @@ jobs:
 
   ui-e2e:
     needs: demo-model
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # Playwright 1.55 does not support ubuntu-latest (26.04) yet
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -110,7 +110,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with: {python-version: "3.12"}
       - run: pip install -e ".[dev]"
-      - run: |
+      - shell: bash  # bash with pipefail, so a failing script is not hidden by tee
+        run: |
           # kind and kubectl come with the ubuntu runner image
           kind version && kubectl version --client
           bash scripts/kind_test.sh | tee kind.log
