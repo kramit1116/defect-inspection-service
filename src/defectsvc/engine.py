@@ -10,6 +10,7 @@ import onnxruntime as ort
 
 from . import CLASSES, HEIGHT, WIDTH
 from . import rle as rle_codec
+from .drift import FeatureRef, load_profile
 from .manifest import Manifest
 from .manifest import load as load_manifest
 from .postprocess import gate_score, hysteresis
@@ -38,6 +39,10 @@ class Engine:
         opts.intra_op_num_threads = threads
         self._sess = ort.InferenceSession(
             str(directory / self.manifest.onnx_file), opts, providers=["CPUExecutionProvider"]
+        )
+        profile = directory / "drift_profile.json"  # optional: aggregate reference statistics
+        self.drift_profile: dict[str, FeatureRef] | None = (
+            load_profile(profile) if profile.is_file() else None
         )
         names = {o.name for o in self._sess.get_outputs()}
         if names != {"seg", "cls"}:

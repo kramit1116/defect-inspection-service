@@ -24,6 +24,7 @@ from pydantic import BaseModel
 from . import CLASSES
 from .batcher import QueueFull
 from .compare import compare
+from .drift import DriftMonitor, image_features, output_features
 from .engine import Engine, Result
 from .fleet import EngineFactory, Fleet, UnknownModel
 from .inputs import MAX_BATCH, MAX_BYTES, InvalidImage, decode_image
@@ -54,6 +55,7 @@ def create_app(
     store: StateStore | None = None, admin_token: str | None = None, poll_seconds: float = 3.0,
     max_batch: int = 8, max_wait_ms: float = 5.0, max_queue: int = 64,
     rule: Rule | None = None, engine_factory: EngineFactory = Engine,
+    drift_window: int = 500, drift_min_rows: int = 200,
 ) -> FastAPI:  # fmt: skip
     """Give `model_dir` (models/<name>/<version>) for a single model, or `models_root` and a `store`
     that says which versions are live. With no `admin_token` the admin API does not exist."""
@@ -78,9 +80,7 @@ def create_app(
     )
     m_depth = Gauge("queue_depth", "Images waiting for the model", registry=reg)
     m_route = Counter("route_requests_total", "Served requests", ["role", "model"], registry=reg)
-    m_fallback = Counter(
-        "canary_fallback_total", "Canary failed, primary answered", registry=reg
-    )
+    m_fallback = Counter("canary_fallback_total", "Canary failed, primary answered", registry=reg)
     m_shadow = Counter("shadow_total", "Shadow runs by outcome", ["outcome"], registry=reg)
     m_flip = Counter(
         "shadow_presence_flips_total", "Shadow disagreed on presence", ["class"], registry=reg
@@ -91,6 +91,10 @@ def create_app(
     )  # fmt: skip
     m_version = Gauge("release_state_version", "Version of the release state", registry=reg)
     m_rollback = Counter("auto_rollback_total", "Automatic rollbacks", registry=reg)
+    m_drift = Gauge(
+        "drift_psi", "PSI of a feature over the last window vs reference", ["feature"], registry=reg
+    )
+    drift: dict[str, Any] = {"monitor": None, "n": 0, "features": set()}
 
     def on_batch(_key: str, size: int, depth: int) -> None:
         m_batch.observe(size)
@@ -113,6 +117,13 @@ def create_app(
         old: ReleaseState | None = st["release"]
         if old is None or (old.canary, old.primary) != (release.canary, release.primary):
             monitor.reset()
+        if old is None or old.primary != release.primary:
+            profile = fleet.get(release.primary).engine.drift_profile  # type: ignore[union-attr]
+            drift["monitor"] = (
+                DriftMonitor(profile, drift_window, drift_min_rows) if profile else None
+            )
+            for f in list(m_drift._metrics):  # noqa: SLF001  clear stale series of the old model
+                m_drift.remove(*f)
         st["release"], st["version"] = release, version
         m_version.set(version)
         await fleet.retain(keys)
@@ -159,8 +170,12 @@ def create_app(
         new = replace(release, canary=None, canary_percent=0.0)
         try:
             await asyncio.to_thread(
-                store.set, new, expected_version=st["version"], actor="auto-rollback",
-                action="rollback", reason=reason,
+                store.set,
+                new,
+                expected_version=st["version"],
+                actor="auto-rollback",
+                action="rollback",
+                reason=reason,
             )
         except Conflict:
             pass  # someone else changed the state first; the next refresh picks it up
@@ -216,6 +231,17 @@ def create_app(
             res = await primary.batcher.submit(image)
         loaded = fleet.get(served_key)
         assert loaded is not None
+        dm: DriftMonitor | None = drift["monitor"]
+        if dm is not None and role == "primary":
+            row = image_features(image) | output_features(
+                {k: asdict(v) for k, v in res.classes.items()}
+            )
+            dm.add(row)
+            drift["n"] += 1
+            if drift["n"] % 25 == 0:
+                for feature, score in dm.scores().items():
+                    m_drift.labels(feature).set(score)
+                    drift["features"].add(feature)
         if r.shadow:
             t = asyncio.create_task(run_shadow(r.shadow, image, res))
             shadow_tasks.add(t)
@@ -306,7 +332,11 @@ def create_app(
                     assert k is not None
                     await fleet.ensure(k)  # a version that will not load is refused here
                 version = await asyncio.to_thread(
-                    store.set, new, expected_version=expected, actor="admin", action=action,
+                    store.set,
+                    new,
+                    expected_version=expected,
+                    actor="admin",
+                    action=action,
                     reason=reason,
                 )
             except (StateError, UnknownModel) as e:
