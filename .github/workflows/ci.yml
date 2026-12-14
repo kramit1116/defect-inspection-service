@@ -46,7 +46,8 @@ jobs:
         with: {python-version: "3.12"}
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          pip install -e ".[train,dev]" --extra-index-url https://download.pytorch.org/whl/cpu
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
           make demo-model
 
   ui-e2e:
