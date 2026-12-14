@@ -57,3 +57,13 @@
 
 ## Known problems
 - Teacher weights location not yet confirmed (see design 3.1 and M1).
+
+## Update 2026-12-14 (later run)
+
+- CI rewritten: Postgres service for the store tests, `make ui-check`, a cached demo-model job, Playwright UI test,
+  compose smoke and the kind/KEDA job. First push to `claude/ci` showed that `ruff format --check` and `mypy` had never
+  passed in a lint-only environment (formatting, torch missing); both fixed.
+- `scripts/fetch_model.py` (+ tests): installs a model version from a directory or URL only if the ONNX checksum
+  matches its manifest; versions are immutable.
+- Still open: M1/M2 Kaggle kernels. They need the teacher weights (design 3.1) and the competition data attached
+  to the owner's Kaggle account; neither can be checked from the session. M9 measurements of the real model depend on them.
