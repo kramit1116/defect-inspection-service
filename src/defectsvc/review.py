@@ -220,3 +220,102 @@ def export_snapshot(store: ReviewStore, out_dir: Path) -> dict[str, Any]:
         (d / "images" / f"{e['image_sha256']}.png").write_bytes(data)
     (d / "manifest.json").write_text(json.dumps(snap, indent=1, sort_keys=True))
     return snap
+
+
+REVIEW_SCHEMA = """
+CREATE TABLE IF NOT EXISTS review_items (
+    id text PRIMARY KEY,
+    model text NOT NULL,
+    uncertainty double precision NOT NULL,
+    status text NOT NULL,
+    original jsonb NOT NULL,
+    final jsonb,
+    labeller text NOT NULL DEFAULT '',
+    created_at text NOT NULL,
+    decided_at text NOT NULL DEFAULT ''
+);
+"""
+_COLS = "id, model, uncertainty, status, original, final, labeller, created_at, decided_at"
+
+
+def _row(r: tuple[Any, ...]) -> Item:
+    return Item(r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8])
+
+
+class PgReviewStore:
+    """Rows in Postgres, images as files; pods sharing the database must share the image volume."""
+
+    def __init__(self, dsn: str, image_root: Path) -> None:
+        import psycopg
+
+        self._pg, self._dsn, self._root = psycopg, dsn, image_root
+        with psycopg.connect(dsn) as c:
+            c.execute(REVIEW_SCHEMA)
+
+    def _q(self, sql: str, args: tuple[Any, ...] = ()) -> list[tuple[Any, ...]]:
+        with self._pg.connect(self._dsn) as c:
+            cur = c.execute(sql, args)
+            return cur.fetchall() if cur.description else []
+
+    def add(self, item: Item, image: bytes) -> bool:
+        _store_image(self._root, item.id, image)
+        rows = self._q(
+            f"INSERT INTO review_items ({_COLS}) VALUES (%s,%s,%s,%s,%s,NULL,'',%s,'') "
+            "ON CONFLICT (id) DO NOTHING RETURNING id",
+            (item.id, item.model, item.uncertainty, item.status, json.dumps(item.original),
+             item.created_at or now()),
+        )  # fmt: skip
+        return bool(rows)
+
+    def get(self, item_id: str) -> Item | None:
+        rows = self._q(f"SELECT {_COLS} FROM review_items WHERE id = %s", (item_id,))
+        return _row(rows[0]) if rows else None
+
+    def image(self, item_id: str) -> bytes | None:
+        return _read_image(self._root, item_id)
+
+    def queued(self) -> list[Item]:
+        rows = self._q(
+            f"SELECT {_COLS} FROM review_items WHERE status = 'queued' "
+            "ORDER BY uncertainty DESC, id"
+        )
+        return [_row(r) for r in rows]
+
+    def next_queued(self) -> Item | None:
+        rows = self._q(
+            f"SELECT {_COLS} FROM review_items WHERE status = 'queued' "
+            "ORDER BY uncertainty DESC, id LIMIT 1"
+        )
+        return _row(rows[0]) if rows else None
+
+    def counts(self) -> dict[str, int]:
+        out = {s: 0 for s in (QUEUED, ACCEPTED, CORRECTED, SKIPPED)}
+        for status, n in self._q("SELECT status, count(*) FROM review_items GROUP BY status"):
+            out[status] = int(n)
+        return out
+
+    def decide(
+        self, item_id: str, status: str, final: dict[str, str] | None, labeller: str
+    ) -> Item:
+        cur = self.get(item_id)
+        if cur is None:
+            raise KeyError(item_id)
+        new = decision(cur, status, final, labeller)
+        rows = self._q(  # the status check makes two simultaneous decisions safe: one wins
+            "UPDATE review_items SET status=%s, final=%s, labeller=%s, decided_at=%s "
+            "WHERE id=%s AND status NOT IN ('accepted','corrected') RETURNING id",
+            (new.status, json.dumps(new.final) if new.final else None, new.labeller,
+             new.decided_at, item_id),
+        )  # fmt: skip
+        if not rows:
+            raise ReviewError("already decided")
+        return new
+
+    def drop(self, item_id: str) -> None:
+        self._q("DELETE FROM review_items WHERE id = %s AND status = 'queued'", (item_id,))
+
+    def decided(self) -> list[Item]:
+        rows = self._q(
+            f"SELECT {_COLS} FROM review_items WHERE status IN ('accepted','corrected') ORDER BY id"
+        )
+        return [_row(r) for r in rows]

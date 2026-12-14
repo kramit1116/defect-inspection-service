@@ -74,7 +74,9 @@ class Fleet:
                     self._on_batch(_k, size, depth)
 
             batcher: Batcher[np.ndarray, Result] = Batcher(
-                lambda xs: engine.predict(np.stack(xs)), on_batch=on_batch, **self._kw  # type: ignore[arg-type]
+                lambda xs: engine.predict(np.stack(xs)),
+                on_batch=on_batch,
+                **self._kw,  # type: ignore[arg-type]
             )
             await batcher.start()
             self._loaded[key] = Loaded(engine, batcher)

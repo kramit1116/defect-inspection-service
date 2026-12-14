@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 
 import numpy as np
 import pytest
@@ -14,11 +15,13 @@ from defectsvc.review import (
     Gate,
     Item,
     MemoryReviewStore,
+    PgReviewStore,
     ReviewError,
     export_snapshot,
     snapshot,
 )
 
+DSN = os.environ.get("DEFECT_TEST_DSN")
 EMPTY = {c: "" for c in CLASSES}
 
 
@@ -28,9 +31,17 @@ def block(x0, x1):
     return rle_codec.encode(m)
 
 
-@pytest.fixture
-def store(tmp_path):
-    return MemoryReviewStore(tmp_path / "img")
+@pytest.fixture(params=["memory", "postgres"])
+def store(request, tmp_path):
+    if request.param == "memory":
+        return MemoryReviewStore(tmp_path / "img")
+    if not DSN:
+        pytest.skip("set DEFECT_TEST_DSN to run against Postgres")
+    import psycopg
+
+    with psycopg.connect(DSN) as c:
+        c.execute("DROP TABLE IF EXISTS review_items")
+    return PgReviewStore(DSN, tmp_path / "img")
 
 
 def img(n: int) -> bytes:
@@ -94,7 +105,7 @@ def test_snapshot_id_depends_only_on_content(store, tmp_path):
     store.decide(a, CORRECTED, EMPTY | {"defect_a": block(10, 20)}, "ana")
     store.decide(b, ACCEPTED, None, "ana")
     s1 = snapshot(store)
-    other = MemoryReviewStore(tmp_path / "other")
+    other = MemoryReviewStore(tmp_path / "other")  # always memory: also proves the stores agree
     for n in (2, 1):  # other order, other people, other time
         other.add(Item(hashlib.sha256(img(n)).hexdigest(), "m/9", 0.1, QUEUED, EMPTY), img(n))
     other.decide(hashlib.sha256(img(2)).hexdigest(), ACCEPTED, None, "zed")
@@ -133,9 +144,7 @@ def test_gate_caps_the_rate_and_keeps_the_most_uncertain(store):
     g = Gate(store, threshold=0.5, rate=0.1, window=50)  # budget 5 in the last 50
     for n in range(5):
         assert g.offer(img(n), "m/1", 0.6 + n * 0.01, EMPTY)
-    assert (
-        g.offer(img(10), "m/1", 0.55, EMPTY) is False
-    )
+    assert g.offer(img(10), "m/1", 0.55, EMPTY) is False
     assert g.offer(img(11), "m/1", 0.99, EMPTY) is True  # displaces the least uncertain (0.60)
     kept = sorted(round(i.uncertainty, 2) for i in store.queued())
     assert kept == [0.61, 0.62, 0.63, 0.64, 0.99]

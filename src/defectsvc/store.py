@@ -34,7 +34,12 @@ class AuditEntry:
 class StateStore(Protocol):
     def get(self) -> tuple[ReleaseState, int]: ...
     def set(
-        self, state: ReleaseState, *, expected_version: int | None, actor: str, action: str,
+        self,
+        state: ReleaseState,
+        *,
+        expected_version: int | None,
+        actor: str,
+        action: str,
         reason: str = "",
     ) -> int: ...
     def audit(self, limit: int = 50) -> list[AuditEntry]: ...
@@ -52,7 +57,12 @@ class MemoryStore:
             return self._state, self._version
 
     def set(
-        self, state: ReleaseState, *, expected_version: int | None, actor: str, action: str,
+        self,
+        state: ReleaseState,
+        *,
+        expected_version: int | None,
+        actor: str,
+        action: str,
         reason: str = "",
     ) -> int:
         state.validate()
@@ -113,7 +123,12 @@ class PgStore:
         return ReleaseState(**row[0]), int(row[1])
 
     def set(
-        self, state: ReleaseState, *, expected_version: int | None, actor: str, action: str,
+        self,
+        state: ReleaseState,
+        *,
+        expected_version: int | None,
+        actor: str,
+        action: str,
         reason: str = "",
     ) -> int:
         state.validate()
