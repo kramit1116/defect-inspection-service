@@ -1,0 +1,46 @@
+# docker compose up --build   (run `make demo-model` first, or put a real model under ./models)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: defect
+      POSTGRES_PASSWORD: defect
+      POSTGRES_DB: defect
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U defect"]
+      interval: 5s
+      retries: 10
+    volumes: [pgdata:/var/lib/postgresql/data]
+
+  api:
+    build: .
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      DEFAULT_MODEL: demo/1
+      DATABASE_URL: postgresql://defect:defect@postgres:5432/defect
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me}
+    volumes:
+      - ./models:/models:ro
+    ports: ["8000:8000"]
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:
