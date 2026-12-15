@@ -3,7 +3,7 @@
 Builds a convolutional ONNX network (random weights, 800x128 input) and times it with 1 thread and
 with N threads, for batch sizes 1, 4 and 8.
 usage: python scripts/thread_bench.py [--threads 4] [--out results/file.json]
-The real model has not been measured this way yet (its weights are only on Kaggle); see the README."""
+The real model has not been measured this way yet (weights only on Kaggle); see the README."""
 
 from __future__ import annotations
 
