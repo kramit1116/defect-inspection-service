@@ -83,3 +83,7 @@ b5_iw_a.pt, 2 views, scale 2). Validation split 1,708 images (seed 42, 15%). Tea
 ## 2026-12-15 second full run (collected, job -8)
 - Training, ONNX export (parity max abs diff 2.2e-5 seg) and INT8 quantisation all worked. Then the process was killed (out of memory) in `int8_eval`: the teacher's probabilities for every training and test image were still in memory next to two full float32 validation arrays. Fix: free them before export, keep the fp32 reference as a bool mask. Nothing was collectable (no parts written), so the kernel was resubmitted (job -9).
 - Distilled student again 0.72 micro (honest 2-fold). The ground-truth-only student collapsed again: max probability 0.0 on validation for all four classes, with the extended threshold grid. Same recipe, same seed: the distilled student trains, the gt-only one does not. Likely cause: sigmoid saturation under fp16 autocast (probability underflows, clamp gives no gradient). Report it as "gt-only baseline failed to train with this recipe", not as a measured gap.
+
+## 2026-12-15 measure stage
+- Real run collected (job -10). Student assembled with `scripts/assemble_model.py` and served; load results in `results/real/load_student_c*.json`; README results table replaced (no "pending" left). INT8 rejected (Dice drop). Gt-only baseline failed to train (reported as such).
+- Next: ci/review on `claude/ci` for the final check, then hand to final.
