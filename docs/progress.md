@@ -87,3 +87,14 @@ b5_iw_a.pt, 2 views, scale 2). Validation split 1,708 images (seed 42, 15%). Tea
 ## 2026-12-15 measure stage
 - Real run collected (job -10). Student assembled with `scripts/assemble_model.py` and served; load results in `results/real/load_student_c*.json`; README results table replaced (no "pending" left). INT8 rejected (Dice drop). Gt-only baseline failed to train (reported as such).
 - Next: ci/review on `claude/ci` for the final check, then hand to final.
+
+## 2026-12-15 fix stage (review a14aa59)
+- R1 batcher drains on stop; requests re-route once if a release swaps the model; regression tests (batcher and API).
+- R2 kind: probes with timeouts and thresholds, `ORT_THREADS` matched to the CPU limit, `load.py` records the exception class,
+  `kind_test.sh` prints pods, events, logs, Prometheus value and HPA. Needs a green run on `claude/ci`; until then the README says
+  autoscaling is untested.
+- R3 review loop wired in `main.py` (`REVIEW_DIR`, `REVIEW_THRESHOLD`, `REVIEW_RATE`, `REVIEW_WINDOW`), compose volume, k8s env.
+- R4 `ORT_THREADS`; README corrected; the real model must be re-measured with 4 threads (weights only on Kaggle): pending.
+- R5 training now uses logits (not clamped fp16 probabilities); no Kaggle rerun yet, so README numbers are from the old loss.
+- R6 `BodyLimit` middleware (413 before parsing). R7 format fixed. R8 fixed. R10 review stores the decoded PNG.
+- R9: old `results/real/load_*.json` have no commit field; `load.py` now records commit, settings and CPU count.
