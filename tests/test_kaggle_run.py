@@ -177,8 +177,9 @@ def test_smoke_run_produces_a_loadable_model(tmp_path: Path) -> None:
         "pixels_over_0_5",
         "truth_pixels",
     }
-    # random weights give large activations, so this is looser than the 1e-4 asked of the real model
-    assert summary["onnx_parity"]["max_abs_diff_seg"] < 5e-3
+    # 6 steps from random weights leave large, unsaturated activations (the loss uses logits now),
+    # so this is looser than the 1e-4 asked of the real model (2.2e-5 measured)
+    assert summary["onnx_parity"]["max_abs_diff_seg"] < 5e-2
     # the assembled directory loads in the real engine: parts joined, checksum verified
     from defectsvc import manifest
 

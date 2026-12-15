@@ -315,9 +315,14 @@ def student_wrapper(net):
             self.register_buffer("mean", torch.tensor(MEAN).view(1, 3, 1, 1))
             self.register_buffer("std", torch.tensor(STD).view(1, 3, 1, 1))
 
-        def forward(self, x):
+        def logits(self, x):
+            """Raw outputs, for training: the loss is computed on logits so that a pixel that is
+            confidently wrong still gets a gradient (a sigmoid in fp16 gives exactly 0 below -17)."""
             x = (x.expand(-1, 3, -1, -1) - self.mean) / self.std
-            seg, cls = self.inner(x)
+            return self.inner(x)
+
+        def forward(self, x):
+            seg, cls = self.logits(x)
             return torch.sigmoid(seg), torch.sigmoid(cls)
 
     return Wrap(net)
@@ -643,22 +648,22 @@ def main() -> int:
                 x, y, pt = x.flip(2), y.flip(2), pt.flip(2)
             x = (x * (1 + 0.15 * (torch.rand(bsz, 1, 1, 1, device=device) - 0.5)) + 0.08 * (torch.rand(bsz, 1, 1, 1, device=device) - 0.5)).clamp(0, 1)
             with torch.autocast("cuda", enabled=device == "cuda"):
-                prob, cprob = model(x)
-            prob, cprob = prob.float().clamp(1e-6, 1 - 1e-6), cprob.float().clamp(1e-6, 1 - 1e-6)
-            logit = torch.log(prob / (1 - prob))
+                logit, clogit = model.logits(x)
+            logit, clogit = logit.float(), clogit.float()
+            prob, cprob = torch.sigmoid(logit), torch.sigmoid(clogit)  # fp32, outside autocast
             # ground truth part, only on labelled images
             bce = F.binary_cross_entropy_with_logits(logit, y, pos_weight=pos_w, reduction="none").mean((1, 2, 3))
             inter = (prob * y).sum((2, 3))
             dice = 1 - (2 * inter + 1) / (prob.sum((2, 3)) + y.sum((2, 3)) + 1)
             has_y = (y.sum((2, 3)) > 0).float()
-            pres = F.binary_cross_entropy(cprob, has_y, reduction="none").mean(1)
+            pres = F.binary_cross_entropy_with_logits(clogit, has_y, reduction="none").mean(1)
             gt_loss = ((bce + dice.mean(1) + 0.3 * pres) * lab).sum() / lab.sum().clamp(min=1)
             loss = gt_loss
             if alpha > 0:
                 tl = torch.log(pt.clamp(1 / 255, 1 - 1 / 255) / (1 - pt.clamp(1 / 255, 1 - 1 / 255)))
                 soft = torch.sigmoid(tl / T)
                 kd = F.binary_cross_entropy_with_logits(logit / T, soft).mean() * T * T
-                kd_c = F.binary_cross_entropy(cprob, ct.clamp(0, 1))
+                kd_c = F.binary_cross_entropy_with_logits(clogit, ct.clamp(0, 1))
                 loss = gt_loss + alpha * (kd + 0.3 * kd_c)
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward()

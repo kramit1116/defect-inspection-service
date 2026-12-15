@@ -82,8 +82,11 @@ optimistic):
   class. Classes a and b (rare: 161 and 47 positive validation images) are weak for both models; the student loses
   about 0.13 Dice there. Class b has 47 positive images, so its numbers are noisy.
 - The ground-truth-only student **failed to train** with this recipe in two full runs: its probabilities were 0 on all of
-  validation. The cause was not found (a guess: fp16 underflow in the sigmoid). So there is no measured gap between
-  distilling and not distilling, and the table row is a failed baseline, not evidence for distillation.
+  validation. The cause found in review (R5), not yet confirmed by a run: the training loss rebuilt logits from fp16
+  sigmoid outputs clamped to [1e-6, 1-1e-6]; below about -17 the fp16 sigmoid is exactly 0 and the clamp passes no
+  gradient, so such pixels never recovered. The training code now computes the loss on logits (`student_wrapper.logits`,
+  `kaggle/distill/run.py`). Neither student has been retrained with it, so the numbers in this table come from the old loss
+  and the distilled student may also be weaker because of it. So there is no measured gap between distilling and not distilling, and the table row is a failed baseline, not evidence for distillation.
 - ONNX export is faithful: largest difference to PyTorch 2.2e-5 (segmentation) and 3.6e-7 (class score).
 - INT8 (static quantisation) is **not usable**: micro score 0.58 with the FP32 thresholds and 0.59 after re-tuning,
   against 0.73 for FP32 on the same split (Dice drop 0.12 to 0.42 by class). The size is 7.6 MB, but it was not served and
