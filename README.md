@@ -97,11 +97,19 @@ Service load, real model, FP32, on a 4-vCPU container with the load generator on
 | 1 | 7.2 images/s | 138 ms | 146 ms |
 | 8 | 7.1 images/s | 1,117 ms | 1,232 ms |
 
-Throughput does not grow with concurrency: the model already uses the cores, so extra requests only queue.
-Scale-out means more pods, not more threads.
+Correction (review finding R4): these two runs used one ONNX Runtime thread per model, because the engine's thread
+count defaulted to 1 and nothing set it. So the load numbers above measure one core out of four, and the earlier
+sentence "the model already uses the cores" was wrong: c1 is one image at a time on one core, and the c8 p50 of 1,117 ms
+is about 8 x 138 ms because requests wait for that one core. `ORT_THREADS` (default 0, ONNX Runtime decides) now sets it.
 
-Cost per 1,000 images follows from the throughput: 1,000 / 7.2 = about 139 seconds of one 4-vCPU machine. At an
-**assumed** price of 0.20 USD per hour for such a machine (a placeholder, not a quote), that is about 0.008 USD per
+What is measured about threads: `scripts/thread_bench.py` on a synthetic convolutional network (not the defect model, random
+weights) on this 4-vCPU machine takes 66 ms per image with 1 thread and 24 to 32 ms with 4 threads
+(`results/thread_scaling_synthetic.json`). The real model has not been re-measured with more threads, because its weights
+are only on Kaggle: the load table above is **pending a rerun** with `ORT_THREADS=4` (and batch sizes), and the cost figure
+below is an upper bound, probably up to 2 to 4 times too high, until then.
+
+Cost per 1,000 images follows from the throughput: 1,000 / 7.2 = about 139 seconds of one 4-vCPU machine (one core in use).
+At an **assumed** price of 0.20 USD per hour for such a machine (a placeholder, not a quote), that is about 0.008 USD per
 1,000 images at full load; at 30% utilisation it is about 0.03 USD. Change the price to your own.
 
 Synthetic-data results (the demo model, only to test the serving and release code):

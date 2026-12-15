@@ -43,3 +43,13 @@ def test_review_loop_is_off_by_default(model_dir):
     }
     with TestClient(build_app(env)) as c:
         assert c.get("/review/v1/next", headers={"Authorization": "Bearer t"}).status_code == 404
+
+
+def test_ort_threads_setting_is_accepted(model_dir):
+    env = {
+        "MODELS_ROOT": str(model_dir.parent.parent),
+        "DEFAULT_MODEL": "tiny/1",
+        "ORT_THREADS": "2",
+    }
+    with TestClient(build_app(env)) as c:
+        assert post(c, png(0.9)).status_code == 200

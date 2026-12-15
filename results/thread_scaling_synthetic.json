@@ -1,0 +1,40 @@
+{
+ "what": "synthetic conv network, random weights, 800x128; NOT the defect model",
+ "date": "2026-12-15",
+ "machine": "x86_64",
+ "cpus": 4,
+ "onnxruntime": "1.32.0",
+ "commit": "7d93b0e",
+ "rows": [
+  {
+   "threads": 1,
+   "batch": 1,
+   "ms_per_image": 66.6
+  },
+  {
+   "threads": 1,
+   "batch": 4,
+   "ms_per_image": 66.2
+  },
+  {
+   "threads": 1,
+   "batch": 8,
+   "ms_per_image": 68.2
+  },
+  {
+   "threads": 4,
+   "batch": 1,
+   "ms_per_image": 31.3
+  },
+  {
+   "threads": 4,
+   "batch": 4,
+   "ms_per_image": 31.9
+  },
+  {
+   "threads": 4,
+   "batch": 8,
+   "ms_per_image": 24.1
+  }
+ ]
+}
