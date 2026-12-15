@@ -91,3 +91,20 @@ def test_metrics_count_requests_and_batches(client):
     assert 'inspect_requests_total{status="200"} 1.0' in text
     assert 'inspect_requests_total{status="415"} 1.0' in text
     assert "batch_size_count 1.0" in text and "queue_depth 0.0" in text
+
+
+def test_huge_body_is_refused_before_it_is_read(client):
+    big = b"0" * (33 * 2 * 1024 * 1024)
+    r = client.post("/v1/inspect", files={"file": ("a.png", big, "image/png")})
+    assert r.status_code == 413
+
+
+def test_streamed_body_without_length_is_cut_off(client):
+    def chunks():
+        for _ in range(40):
+            yield b"0" * (2 * 1024 * 1024)
+
+    r = client.post(
+        "/v1/inspect", content=chunks(), headers={"content-type": "multipart/form-data; boundary=x"}
+    )
+    assert r.status_code == 413
