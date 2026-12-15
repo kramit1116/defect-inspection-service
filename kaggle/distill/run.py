@@ -318,7 +318,7 @@ def student_wrapper(net):
 # A Kaggle script kernel uploads only this file, so the configuration lives here. "mode" is the one value
 # changed between submissions: "probe" first, then "full".
 CONFIG = {
-    "mode": "probe",
+    "mode": "full",
     "version": "1",
     "teacher": {
         "arch": "Segformer",
