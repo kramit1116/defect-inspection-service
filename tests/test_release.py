@@ -182,3 +182,36 @@ def test_release_state_survives_a_restart_in_postgres(root):
         c.post("/admin/v1/release", headers=AUTH, json={"primary": "m/2"})
     with make(root, PgStore(dsn, ReleaseState("m/1"))) as c:  # initial is ignored: state exists
         assert post(c, png(0.9)).json()["model"] == "m/2"
+
+
+def slow_factory(d):
+    e = flaky_factory(d)
+    real = e.predict
+
+    def slow(images):
+        time.sleep(0.6)
+        return real(images)
+
+    e.predict = slow  # type: ignore[method-assign]
+    return e
+
+
+def test_release_that_drops_the_primary_does_not_hang_requests_in_flight(root):
+    from concurrent.futures import ThreadPoolExecutor
+
+    with TestClient(
+        create_app(
+            models_root=root,
+            store=MemoryStore(ReleaseState("m/1")),
+            admin_token="s3cret",
+            poll_seconds=0.05,
+            engine_factory=slow_factory,
+        )
+    ) as c:
+        with ThreadPoolExecutor(4) as pool:
+            futs = [pool.submit(post, c, png(0.9)) for _ in range(4)]
+            time.sleep(0.2)  # the first batch is computing
+            r = c.post("/admin/v1/release", headers=AUTH, json={"primary": "m/2"})
+            assert r.status_code == 200
+            codes = [f.result(timeout=10).status_code for f in futs]
+        assert codes == [200] * 4

@@ -26,7 +26,7 @@ from .batcher import QueueFull, Stopped
 from .compare import compare
 from .drift import DriftMonitor, image_features, output_features
 from .engine import Engine, Result
-from .fleet import EngineFactory, Fleet, UnknownModel
+from .fleet import EngineFactory, Fleet, Loaded, UnknownModel
 from .inputs import MAX_BATCH, MAX_BYTES, InvalidImage, decode_image
 from .review import Gate, ReviewStore
 from .review_api import review_router
@@ -218,11 +218,13 @@ def create_app(
         release: ReleaseState = st["release"]
         r = route(rid, release)
         served_key, role = r.serve, r.role
+        loaded: Loaded
         try:
             for attempt in (0, 1):
-                loaded = fleet.get(served_key)
-                if loaded is None:
+                found = fleet.get(served_key)
+                if found is None:
                     raise RuntimeError(f"{served_key} is not loaded")
+                loaded = found
                 t1 = time.perf_counter()
                 try:
                     res = await loaded.batcher.submit(image)
@@ -251,13 +253,12 @@ def create_app(
             assert primary is not None
             try:
                 res = await primary.batcher.submit(image)
+                loaded = primary
             except QueueFull:
                 m_req.labels("503").inc()
                 raise HTTPException(
                     503, "busy, retry shortly", headers={"Retry-After": "1"}
                 ) from None
-        loaded = fleet.get(served_key)
-        assert loaded is not None
         dm: DriftMonitor | None = drift["monitor"]
         if dm is not None and role == "primary":
             row = image_features(image) | output_features(
