@@ -4,10 +4,9 @@ A CPU inference service for surface-defect segmentation on 800x128 images (four 
 models, shadow and canary releases, rollback, drift monitoring, a labelling screen for uncertain images, and
 Kubernetes manifests with autoscaling on queue depth.
 
-Status: the service, release control, drift monitor, review loop and deployment files are built and tested. The
-real model is **not** trained yet: everything measured so far uses a small synthetic demo model, and every result
-below says so. The distillation from the owner's SegFormer work (the point of the project) still has to run on
-Kaggle; see "What is not done".
+Status: built and tested. The real model is a MobileNetV3-large U-Net distilled from the owner's SegFormer-B5
+ensemble on Kaggle (private data, never in this repo). It is clearly weaker than its teacher (see Results), and
+the INT8 version lost too much accuracy to be used. Autoscaling on kind is still untested.
 
 ## What it does
 
@@ -63,27 +62,62 @@ That was changed to a NodePort in a later commit that CI has not run yet, so aut
 
 ## Results
 
-All measured numbers are in `results/`. Only synthetic-data results exist so far.
+Raw files are in `results/` and `results/real/`. The real-data numbers come from one Kaggle run (T4 GPU, 114 minutes,
+seed 42, 11,393 training images, 1,708 held-out validation images, 3,000 test images that were only used for the
+teacher's probabilities). Source: `results/real/distill_full_2026-12-15.json` (code in `kaggle/`).
+
+Dice per defect class on validation, thresholds tuned on one half and scored on the other (two folds, so not
+optimistic):
+
+| Model | a | b | c | d | micro score |
+|---|---|---|---|---|---|
+| Teacher: 2 SegFormer-B5 members, 2 views, scale 2 | 0.533 | 0.544 | 0.720 | 0.809 | 0.786 |
+| Student, distilled (served) | 0.407 | 0.415 | 0.638 | 0.708 | 0.720 |
+| Student, ground truth only | 0.0 | 0.0 | 0.0 | 0.0 | 0.30 |
+
+- The student keeps about 92% of the teacher's micro score and is much smaller (FP32 ONNX 27.5 MB), but it is worse on every
+  class. Classes a and b (rare: 161 and 47 positive validation images) are weak for both models; the student loses
+  about 0.13 Dice there. Class b has 47 positive images, so its numbers are noisy.
+- The ground-truth-only student **failed to train** with this recipe in two full runs: its probabilities were 0 on all of
+  validation. The cause was not found (a guess: fp16 underflow in the sigmoid). So there is no measured gap between
+  distilling and not distilling, and the table row is a failed baseline, not evidence for distillation.
+- ONNX export is faithful: largest difference to PyTorch 2.2e-5 (segmentation) and 3.6e-7 (class score).
+- INT8 (static quantisation) is **not usable**: micro score 0.58 with the FP32 thresholds and 0.59 after re-tuning,
+  against 0.73 for FP32 on the same split (Dice drop 0.12 to 0.42 by class). The size is 7.6 MB, but it was not served and
+  it was not faster on the Kaggle CPU (batch 1 p50 111 ms against 107 ms for FP32). FP32 is the served model.
+
+Service load, real model, FP32, on a 4-vCPU container with the load generator on the same machine (so a lower bound),
+40 s each, synthetic 800x128 PNGs (`scripts/load.py`, files `results/real/load_student_c*.json`):
+
+| Concurrency | Throughput | p50 | p95 |
+|---|---|---|---|
+| 1 | 7.2 images/s | 138 ms | 146 ms |
+| 8 | 7.1 images/s | 1,117 ms | 1,232 ms |
+
+Throughput does not grow with concurrency: the model already uses the cores, so extra requests only queue.
+Scale-out means more pods, not more threads.
+
+Cost per 1,000 images follows from the throughput: 1,000 / 7.2 = about 139 seconds of one 4-vCPU machine. At an
+**assumed** price of 0.20 USD per hour for such a machine (a placeholder, not a quote), that is about 0.008 USD per
+1,000 images at full load; at 30% utilisation it is about 0.03 USD. Change the price to your own.
+
+Synthetic-data results (the demo model, only to test the serving and release code):
 
 | What | Result | Source |
 |---|---|---|
-| Demo model Dice per class a / b / c / d (120 synthetic held-out images) | 0.48 / 0.41 / 0.63 / 0.80, mean 0.58 | `results/demo_model.json` |
-| Demo model CPU time per image (batch 8, one thread) | 62 ms | same file |
+| Demo model Dice a / b / c / d (120 synthetic held-out images) | 0.48 / 0.41 / 0.63 / 0.80 | `results/demo_model.json` |
 | Drift detection on a synthetic stream: no alert in 270 unshifted checks; detected after 70 images (blur), 140 (defect rate 0.5 to 0.8), 150 (brightness +0.08) | see file | `results/drift_synthetic.json` |
 
-Notes: the demo model is a tiny network trained for 250 steps on generated images. It is weak on the thin and
-small shapes (a, b) and is there to test the serving and release code, not to say anything about real quality.
-The drift alert level is PSI 0.25 because the noise with 10 bins and 300 images is 0.05 to 0.13.
+The drift alert level is PSI 0.25 because the noise with 10 bins and 300 images is 0.05 to 0.13. The
+drift profile of the real model comes from validation images (`results/real/drift_profile_2026-12-15.json`).
 
-Not measured yet: teacher and student Dice on the real data, INT8 against FP32, p50/p95 latency and throughput
-of the real model through the service, cost per 1,000 images.
+Not measured: the real model on real review traffic (there is none), latency under Kubernetes.
 
 ## What is not done
 
-- **The real model.** Distillation of the SegFormer-B5 ensemble (or, failing its weights, the earlier CNN
-  ensemble) into one small ONNX model has to run on Kaggle, with the competition data attached there. The data and
-  weights never enter this repo. Kaggle notebooks for the teacher probe and the distillation are not written yet.
-- Autoscaling on kind (see Tests). Service load and latency numbers.
+- A better student: more steps, a larger backbone, or a fixed ground-truth baseline would be the next experiments.
+  The weights live on Kaggle and are installed with `scripts/assemble_model.py` (checksum-verified).
+- Autoscaling on kind (see Tests) is untested.
 - No real users, no production traffic; one process per pod; the review queue and release state are small and
   single-tenant.
 
