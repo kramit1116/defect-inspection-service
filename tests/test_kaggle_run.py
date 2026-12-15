@@ -169,6 +169,9 @@ def test_smoke_run_produces_a_loadable_model(tmp_path: Path) -> None:
     )
     assert done.returncode == 0, done.stderr[-2000:]
     summary = json.loads((tmp_path / "summary.json").read_text())
+    # the probability diagnostics tell a collapsed student from a threshold grid that is too high
+    assert set(summary["students"]["student_gt_only"]["diagnostics"]) == {
+        "max_prob", "mean_max_prob_per_image", "gate_mean", "pixels_over_0_5", "truth_pixels"}
     # random weights give large activations, so this is looser than the 1e-4 asked of the real model
     assert summary["onnx_parity"]["max_abs_diff_seg"] < 5e-3
     # the assembled directory loads in the real engine: parts joined, checksum verified
