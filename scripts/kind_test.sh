@@ -28,21 +28,37 @@ trap 'kill $PF 2>/dev/null || true; kind delete cluster --name "$CLUSTER"' EXIT
 for _ in $(seq 30); do curl -fs localhost:8000/readyz >/dev/null && break || sleep 2; done
 python scripts/smoke.py http://localhost:8000
 
+diag() {  # what the cluster looked like: enough to tell probe failures from a missing metric
+  echo "---- diagnostics ($1)"
+  kubectl -n defectsvc get pods -o wide || true
+  kubectl -n defectsvc describe pods -l app=api | grep -E "Restart Count|Last State|Reason|Liveness|Readiness|Warning" || true
+  kubectl -n defectsvc get events --sort-by=.lastTimestamp | tail -15 || true
+  kubectl -n defectsvc logs deploy/api --tail=15 || true
+  kubectl -n monitoring exec deploy/prometheus -- wget -qO- \
+    'http://localhost:9090/api/v1/query?query=avg(queue_depth)' || true
+  echo
+  kubectl get scaledobject,hpa -n defectsvc || true
+  kubectl top pods -n defectsvc 2>/dev/null || true
+}
+
 replicas() { kubectl -n defectsvc get deploy/api -o jsonpath='{.status.readyReplicas}'; }
 echo "replicas before load: $(replicas)"
-python scripts/load.py http://localhost:8080 --seconds 90 --concurrency 64 &
+python scripts/load.py http://localhost:8080 --seconds 90 --concurrency 64 \
+  --note "kind, 1 CPU limit, ORT_THREADS=1" --out results/kind_load.json &
 LOAD=$!
 peak=1
-for _ in $(seq 24); do
+for i in $(seq 24); do
   sleep 5
   r=$(replicas || echo 1); r=${r:-1}
   [ "$r" -gt "$peak" ] && peak=$r
+  if [ "$i" = 4 ] || [ "$i" = 10 ] || [ "$i" = 16 ]; then diag "during load, peak $peak"; fi
 done
 wait $LOAD || true
+cat results/kind_load.json || true
 echo "peak replicas: $peak"
-[ "$peak" -gt 1 ] || { echo "FAIL: no scale up"; exit 1; }
+[ "$peak" -gt 1 ] || { diag "no scale up"; echo "FAIL: no scale up"; exit 1; }
 for _ in $(seq 40); do
   sleep 5
   [ "$(replicas || echo 1)" = "1" ] && { echo "scaled back to 1: ok"; exit 0; }
 done
-echo "FAIL: did not scale down"; exit 1
+diag "no scale down"; echo "FAIL: did not scale down"; exit 1

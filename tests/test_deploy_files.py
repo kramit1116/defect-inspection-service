@@ -41,3 +41,17 @@ def test_dashboard_queries_only_use_exported_metrics(model_dir):
     families |= {f[: -len("_total")] for f in families if f.endswith("_total")}
     unknown = {m for m in used if m not in families and m + "_total" not in families}
     assert not unknown, unknown
+
+
+def test_kind_overlay_patches_the_ort_threads_entry():
+    import yaml
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "deploy/k8s"
+    base = next(yaml.safe_load_all((root / "base/api.yaml").read_text()))
+    env = base["spec"]["template"]["spec"]["containers"][0]["env"]
+    patch = yaml.safe_load((root / "overlays/kind/kustomization.yaml").read_text())["patches"][0][
+        "patch"
+    ]
+    ops = [o for o in yaml.safe_load(patch) if o["path"].endswith("/env/" + str(len(env) - 1))]
+    assert ops and env[-1]["name"] == "ORT_THREADS" and ops[0]["value"]["name"] == "ORT_THREADS"

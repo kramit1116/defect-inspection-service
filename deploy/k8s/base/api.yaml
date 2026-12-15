@@ -19,9 +19,10 @@ spec:
             - {name: DEFAULT_MODEL, value: demo/1}
             - {name: MODELS_ROOT, value: /models}
             - {name: REVIEW_DIR, value: /data/review}
+            - {name: ORT_THREADS, value: "2"}   # match the CPU limit: ONNX Runtime counts the node's cores, not the limit
           envFrom: [{secretRef: {name: defectsvc-secrets}}]
-          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 3}
-          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
+          readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 3, timeoutSeconds: 5, failureThreshold: 5}
+          livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10, timeoutSeconds: 10, failureThreshold: 6}
           resources:
             requests: {cpu: 500m, memory: 512Mi}
             limits: {cpu: "2", memory: 1Gi}

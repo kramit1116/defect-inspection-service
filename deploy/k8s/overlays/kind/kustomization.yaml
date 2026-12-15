@@ -14,3 +14,6 @@ patches:
         value:
           name: models
           hostPath: {path: /models, type: Directory}   # kind node mounts ./models here
+      - op: replace
+        path: /spec/template/spec/containers/0/env/3
+        value: {name: ORT_THREADS, value: "1"}   # the kind pod has a 1 CPU limit
