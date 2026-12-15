@@ -19,6 +19,10 @@ class QueueFull(Exception):
     pass
 
 
+class Stopped(Exception):
+    """The batcher no longer accepts work (it is draining or stopped)."""
+
+
 class Batcher(Generic[In, Out]):
     def __init__(
         self,
@@ -37,6 +41,10 @@ class Batcher(Generic[In, Out]):
         self._q: asyncio.Queue[tuple[In, asyncio.Future[Out]]] = asyncio.Queue(max_queue)
         self._on_batch = on_batch
         self._task: asyncio.Task[None] | None = None
+        self._closing = False
+        self._running: list[asyncio.Future[Out]] = []  # futures of the batch being computed
+        self._idle = asyncio.Event()
+        self._idle.set()
 
     @property
     def depth(self) -> int:
@@ -45,17 +53,29 @@ class Batcher(Generic[In, Out]):
     async def start(self) -> None:
         self._task = asyncio.create_task(self._worker())
 
-    async def stop(self) -> None:
+    async def stop(self, drain_timeout: float = 30.0) -> None:
+        """Stop taking new items, let queued and running work finish (up to `drain_timeout`
+        seconds), then stop the worker. Whatever is still unanswered then is failed, so nobody
+        waits forever."""
+        self._closing = True
+        if self._task and not self._idle.is_set():
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self._idle.wait(), drain_timeout)
         if self._task:
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
-        while not self._q.empty():  # nobody may wait forever on a stopped batcher
+        for fut in self._running:
+            if not fut.done():
+                fut.set_exception(Stopped("batcher stopped"))
+        while not self._q.empty():
             _, fut = self._q.get_nowait()
             if not fut.done():
-                fut.set_exception(RuntimeError("batcher stopped"))
+                fut.set_exception(Stopped("batcher stopped"))
 
     async def submit(self, item: In) -> Out:
+        if self._closing:
+            raise Stopped("batcher stopped")
         fut: asyncio.Future[Out] = asyncio.get_running_loop().create_future()
         try:
             self._q.put_nowait((item, fut))
@@ -67,6 +87,7 @@ class Batcher(Generic[In, Out]):
         loop = asyncio.get_running_loop()
         while True:
             batch = [await self._q.get()]
+            self._idle.clear()
             deadline = loop.time() + self._max_wait
             while len(batch) < self._max_batch:
                 left = deadline - loop.time()
@@ -80,7 +101,9 @@ class Batcher(Generic[In, Out]):
                 (x, f) for x, f in batch if not f.cancelled()
             ]  # a caller that gave up costs nothing
             if not live:
+                self._mark_idle()
                 continue
+            self._running = [f for _, f in live]
             try:
                 results = await asyncio.to_thread(self._run, [x for x, _ in live])
                 if len(results) != len(live):
@@ -95,5 +118,11 @@ class Batcher(Generic[In, Out]):
                 for (_, f), r in zip(live, results, strict=True):
                     if not f.done():
                         f.set_result(r)
+            self._running = []
             if self._on_batch:
                 self._on_batch(len(live), self._q.qsize())
+            self._mark_idle()
+
+    def _mark_idle(self) -> None:
+        if self._q.empty():
+            self._idle.set()
