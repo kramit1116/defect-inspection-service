@@ -116,8 +116,8 @@ def apply_rule(p: np.ndarray, gate: float, prm: dict) -> np.ndarray:
 
 
 GATE_GRID = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
-HIGH_GRID = [0.4, 0.5, 0.6, 0.7]
-LOW_GRID = [0.25, 0.35, 0.45]
+HIGH_GRID = [0.2, 0.3, 0.4, 0.5, 0.6, 0.7]  # 0.2 and 0.3 were added after a student scored 0 on the old grid (see summary diagnostics)
+LOW_GRID = [0.1, 0.2, 0.25, 0.35, 0.45]
 MCC_GRID = [0, 25, 80]
 MINA_GRID = {0: [0, 25, 50, 100], 1: [0, 25, 50, 100], 2: [0, 50, 150, 300], 3: [0, 50, 150, 300]}
 
@@ -267,6 +267,17 @@ def ensure_smp():
         import subprocess
 
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "segmentation-models-pytorch"], check=True)
+
+
+def ensure_onnx():
+    """The Kaggle image has no onnxruntime (the first full run lost its export stage to that); install it with onnx."""
+    try:
+        import onnx  # noqa: F401
+        import onnxruntime  # noqa: F401
+    except ModuleNotFoundError:
+        import subprocess
+
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "onnx", "onnxruntime"], check=True)
 
 
 def build_net(arch: str, enc: str, weights: str | None):
@@ -682,8 +693,13 @@ def main() -> int:
         tabs = tabs_for(P, C, va)
         allrows = np.arange(len(va))
         params = tune(tabs, allrows)
+        diag = dict(max_prob=[round(float(P[:, k].max()), 4) for k in range(4)],
+                    mean_max_prob_per_image=[round(float(P[:, k].reshape(len(va), -1).max(1).mean()), 4) for k in range(4)],
+                    gate_mean=[round(float(C[:, k].mean()), 4) for k in range(4)],
+                    pixels_over_0_5=[int((P[:, k] > 0.5).sum()) for k in range(4)],
+                    truth_pixels=[int(masks[va][:, k].sum()) for k in range(4)])  # tells a collapsed model from a bad threshold grid
         results[name] = dict(train=info, tuned_on_val=score(tabs, allrows, params), honest_2fold=honest_score(tabs, len(va)),
-                             params=params)
+                             params=params, diagnostics=diag)
         models[name] = (model, params, tabs)
         report["students"] = results
         save()
@@ -695,6 +711,7 @@ def main() -> int:
     model, params, fp32_tabs = models[pick]
     model.cpu().eval()
     onnx_path = out / "student_fp32.onnx"
+    ensure_onnx()
 
     def export():
         x = torch.zeros(1, 1, H, W)
