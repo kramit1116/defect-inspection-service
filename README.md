@@ -6,7 +6,7 @@ Kubernetes manifests with autoscaling on queue depth.
 
 Status: built and tested. The real model is a MobileNetV3-large U-Net distilled from the owner's SegFormer-B5
 ensemble on Kaggle (private data, never in this repo). It is clearly weaker than its teacher (see Results), and
-the INT8 version lost too much accuracy to be used. Autoscaling on kind is still untested.
+the INT8 version lost too much accuracy to be used. Autoscaling on queue depth passed on kind in CI (below), with the demo model only.
 
 ## What it does
 
@@ -58,10 +58,13 @@ ignored); `scripts/fetch_model.py` installs a version from a directory or URL af
 set). `make ui-check` rebuilds the labelling page and fails if the committed build differs. The browser test is
 `ui/e2e/review.cjs` (Playwright, 390, 820 and 1440 px, keyboard-only painting).
 
-CI (`.github/workflows/ci.yml`) runs on `main` and `claude/ci` only. On `claude/ci`, run 49357778622 passed the
-`check`, `demo-model`, `ui-e2e` and `compose` jobs. The `kind` job (autoscaling) got as far as deploying KEDA,
-the service and the smoke test; its first load phase failed because the load went through `kubectl port-forward`.
-That was changed to a NodePort in a later commit that CI has not run yet, so autoscaling is **untested**.
+CI (`.github/workflows/ci.yml`) runs on `main` and `claude/ci` only. On `claude/ci`, run 49671457215 (commit c21ef45) passed
+all five jobs: `check`, `demo-model`, `ui-e2e`, `compose` and `kind`. In `kind`, 64 concurrent clients for 90 s against the demo
+model (1 CPU limit, `ORT_THREADS=1`) made KEDA scale the api from 1 to 3 replicas on `avg(queue_depth)` above 4, and it
+returned to 1 afterwards. During the load 1,106 requests were answered (11.8 images/s, p50 4.5 s, p95 9.7 s: one CPU per
+pod and a deliberately overloaded queue) with no transport errors. This tests the scaling mechanism, not the real model.
+The first kind runs failed for two reasons that the diagnostics added in the fix stage made visible: the load went through
+`kubectl port-forward`, and then the api pod was OOMKilled at the kind overlay's 512Mi limit (now 1536Mi).
 
 ## Results
 
@@ -131,7 +134,7 @@ Not measured: the real model on real review traffic (there is none), latency und
 
 - A better student: more steps, a larger backbone, or a fixed ground-truth baseline would be the next experiments.
   The weights live on Kaggle and are installed with `scripts/assemble_model.py` (checksum-verified).
-- Autoscaling on kind (see Tests) is untested.
+- Autoscaling was tested on kind with the demo model only; the real model's memory and CPU needs there are not measured.
 - No real users, no production traffic; one process per pod; the review queue and release state are small and
   single-tenant.
 
