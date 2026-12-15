@@ -22,7 +22,7 @@ from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, gene
 from pydantic import BaseModel
 
 from . import CLASSES
-from .batcher import QueueFull
+from .batcher import QueueFull, Stopped
 from .compare import compare
 from .drift import DriftMonitor, image_features, output_features
 from .engine import Engine, Result
@@ -187,7 +187,8 @@ def create_app(
                 reason=reason,
             )
         except Conflict:
-            pass  # someone else changed the state first; the next refresh picks it up
+            await refresh()  # someone else changed the state first: nothing was rolled back here
+            return
         m_rollback.inc()
         log_json("auto_rollback", canary=release.canary, reason=reason)
         await refresh()
@@ -218,11 +219,22 @@ def create_app(
         r = route(rid, release)
         served_key, role = r.serve, r.role
         try:
-            loaded = fleet.get(served_key)
-            if loaded is None:
-                raise RuntimeError(f"{served_key} is not loaded")
-            t1 = time.perf_counter()
-            res = await loaded.batcher.submit(image)
+            for attempt in (0, 1):
+                loaded = fleet.get(served_key)
+                if loaded is None:
+                    raise RuntimeError(f"{served_key} is not loaded")
+                t1 = time.perf_counter()
+                try:
+                    res = await loaded.batcher.submit(image)
+                except Stopped:
+                    # a release swapped the models between routing and submit: route again once
+                    if attempt:
+                        raise
+                    release = st["release"]
+                    r = route(rid, release)
+                    served_key, role = r.serve, r.role
+                    continue
+                break
             monitor.record(role, True, (time.perf_counter() - t1) * 1000)
         except QueueFull:
             m_req.labels("503").inc()
@@ -237,7 +249,13 @@ def create_app(
             served_key, role = release.primary, "primary"
             primary = fleet.get(served_key)
             assert primary is not None
-            res = await primary.batcher.submit(image)
+            try:
+                res = await primary.batcher.submit(image)
+            except QueueFull:
+                m_req.labels("503").inc()
+                raise HTTPException(
+                    503, "busy, retry shortly", headers={"Retry-After": "1"}
+                ) from None
         loaded = fleet.get(served_key)
         assert loaded is not None
         dm: DriftMonitor | None = drift["monitor"]
