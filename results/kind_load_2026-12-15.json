@@ -1,0 +1,22 @@
+{
+ "url_kind": "service",
+ "seconds": 93.9,
+ "concurrency": 64,
+ "requests_ok": 1106,
+ "status_codes": {
+  "200": 1106
+ },
+ "transport_errors": {},
+ "images_per_second": 11.77,
+ "latency_ms": {
+  "p50": 4509.2,
+  "p95": 9660.0,
+  "p99": 10201.0
+ },
+ "date": "2026-12-15",
+ "machine": "x86_64",
+ "processor": "",
+ "commit": "c21ef45",
+ "server_settings": "kind, 1 CPU limit, ORT_THREADS=1",
+ "cpus": 2
+}
