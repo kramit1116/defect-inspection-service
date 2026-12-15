@@ -53,3 +53,26 @@ def test_ort_threads_setting_is_accepted(model_dir):
     }
     with TestClient(build_app(env)) as c:
         assert post(c, png(0.9)).status_code == 200
+
+
+def test_review_stores_the_decoded_png_even_for_a_jpeg_upload(model_dir, tmp_path):
+    import io
+
+    import numpy as np
+    from PIL import Image
+
+    env = {
+        "MODELS_ROOT": str(model_dir.parent.parent), "DEFAULT_MODEL": "tiny/1",
+        "ADMIN_TOKEN": "tok", "REVIEW_DIR": str(tmp_path / "r"),
+        "REVIEW_THRESHOLD": "0.0", "REVIEW_RATE": "1",
+    }  # fmt: skip
+    buf = io.BytesIO()
+    Image.fromarray(np.full((64, 400), 230, dtype=np.uint8)).save(buf, "JPEG")
+    with TestClient(build_app(env)) as c:
+        r = c.post("/v1/inspect", params={"resize": "true"},
+                   files={"file": ("a.jpg", buf.getvalue(), "image/jpeg")})  # fmt: skip
+        assert r.status_code == 200
+        item = c.get("/review/v1/next", headers={"Authorization": "Bearer tok"}).json()["item"]
+        img = c.get(f"/review/v1/items/{item['id']}/image", headers={"Authorization": "Bearer tok"})
+        stored = Image.open(io.BytesIO(img.content))
+        assert stored.format == "PNG" and stored.size == (800, 128)

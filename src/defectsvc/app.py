@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hmac
+import io
 import json
 import logging
 import time
@@ -18,11 +19,13 @@ from typing import Any
 import numpy as np
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
+from PIL import Image
 from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 from pydantic import BaseModel
 
 from . import CLASSES
 from .batcher import QueueFull, Stopped
+from .bodylimit import BodyLimit
 from .compare import compare
 from .drift import DriftMonitor, image_features, output_features
 from .engine import Engine, Result
@@ -160,6 +163,7 @@ def create_app(
         await fleet.stop()
 
     app = FastAPI(title="defect inspection service", lifespan=lifespan)
+    app.add_middleware(BodyLimit, max_bytes=MAX_BATCH * MAX_BYTES + 64 * 1024)
 
     def is_demo(key: str) -> bool:
         loaded = fleet.get(key)
@@ -272,7 +276,9 @@ def create_app(
                     drift["features"].add(feature)
         if review_gate is not None and role == "primary":
             masks = {k: v.rle for k, v in res.classes.items()}
-            await asyncio.to_thread(review_gate.offer, data, served_key, res.uncertainty, masks)
+            await asyncio.to_thread(
+                review_gate.offer, to_png(image), served_key, res.uncertainty, masks
+            )
         if r.shadow:
             t = asyncio.create_task(run_shadow(r.shadow, image, res))
             shadow_tasks.add(t)
@@ -289,6 +295,12 @@ def create_app(
             "uncertainty": res.uncertainty,
             "classes": {k: asdict(v) for k, v in res.classes.items()},
         }  # fmt: skip
+
+    def to_png(image: np.ndarray) -> bytes:
+        """The decoded grey image (what the model saw and the masks refer to), as PNG."""
+        buf = io.BytesIO()
+        Image.fromarray(np.clip(np.rint(image * 255), 0, 255).astype(np.uint8)).save(buf, "PNG")
+        return buf.getvalue()
 
     async def read_limited(f: UploadFile) -> bytes:
         data = await f.read(MAX_BYTES + 1)
