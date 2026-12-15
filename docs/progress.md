@@ -74,3 +74,8 @@ Kernel defect-distill (mode probe, Tesla T4): teacher loads from the attached no
 b5_iw_a.pt, 2 views, scale 2). Validation split 1,708 images (seed 42, 15%). Teacher Dice per class 0.533/0.544/0.720/0.809
 (honest 2-fold thresholds), micro 0.786; tuned on all of validation it is 0.791 (optimistic). Matches the source notebook
 (0.788). Raw: results/real/teacher_probe_2026-12-15.json. Next: mode full (students, ONNX, INT8), submitted as a later job.
+
+## 2026-12-15 first full kernel run (collected)
+- Kernel defect-distill mode full, T4, 114 min. Teacher (2 members, 2 views, scale 2): micro 0.786 honest 2-fold. Distilled student (MobileNetV3-large Unet, 6000 steps): micro 0.7207 honest 2-fold (per-class Dice 0.41/0.42/0.64/0.71). Ground-truth-only student: micro 0.30 = predicted nothing on any class (Dice 0), i.e. it either collapsed or never crossed the threshold grid (lowest 0.25); that baseline is therefore not a valid comparison yet.
+- The export stage failed: `onnxruntime` is not in the Kaggle image. Weights are not in the collectable output (over 3 MB), so the run had to be repeated.
+- Fixes: install onnx and onnxruntime inside the kernel; threshold grid extended downwards (high 0.2/0.3, low 0.1/0.2); per-student probability diagnostics in summary.json. Smoke run on CPU passes. Rerun submitted next (about 2 hours).
