@@ -9,6 +9,7 @@ REVIEW_DIR       directory for review images; setting it (with ADMIN_TOKEN) turn
 REVIEW_THRESHOLD uncertainty at or above which an answer may be queued (default 0.6)
 REVIEW_RATE      at most this share of the last REVIEW_WINDOW images is queued (default 0.05)
 REVIEW_WINDOW    window for the rate (default 200)
+ORT_THREADS      ONNX Runtime intra-op threads per model (default 0 = ONNX Runtime decides)
 SNAPSHOT_DIR     where review snapshots (training sets) go (default REVIEW_DIR/snapshots)
 The review screen is protected by ADMIN_TOKEN, so it needs both. With DATABASE_URL the queue is in
 Postgres, and pods that share the database must share REVIEW_DIR.
@@ -24,6 +25,7 @@ import uvicorn
 from fastapi import FastAPI
 
 from .app import create_app
+from .engine import Engine
 from .review import Gate, MemoryReviewStore, PgReviewStore, ReviewStore
 from .router import ReleaseState
 from .store import MemoryStore, PgStore, StateStore
@@ -56,7 +58,9 @@ def build_app(env: dict[str, str] | None = None) -> FastAPI:
             window=int(e.get("REVIEW_WINDOW", "200")),
         )
         snapshots = Path(e.get("SNAPSHOT_DIR") or root / "snapshots")
+    threads = int(e.get("ORT_THREADS", "0"))
     return create_app(
+        engine_factory=lambda d: Engine(d, threads=threads),
         models_root=Path(e.get("MODELS_ROOT", "models")), store=store,
         admin_token=admin_token,
         review_store=review_store, review_gate=gate, snapshot_dir=snapshots,

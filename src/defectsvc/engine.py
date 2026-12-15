@@ -33,10 +33,10 @@ class Result:
 class Engine:
     """Input `image` (B,1,H,W) in [0,1]; outputs `seg` (B,4,H,W) and `cls` (B,4), probabilities."""
 
-    def __init__(self, directory: Path, threads: int = 1) -> None:
+    def __init__(self, directory: Path, threads: int = 0) -> None:
         self.manifest: Manifest = load_manifest(directory)
         opts = ort.SessionOptions()
-        opts.intra_op_num_threads = threads
+        opts.intra_op_num_threads = threads  # 0: ONNX Runtime picks the number of physical cores
         self._sess = ort.InferenceSession(
             str(directory / self.manifest.onnx_file), opts, providers=["CPUExecutionProvider"]
         )
