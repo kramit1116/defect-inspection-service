@@ -43,7 +43,10 @@ docker compose up --build         # api :8000, postgres, prometheus :9090, grafa
 python scripts/smoke.py http://localhost:8000
 ```
 
-Without Docker: `ADMIN_TOKEN=x DEFAULT_MODEL=demo/1 MODELS_ROOT=models python -m defectsvc.main`.
+Without Docker: `ADMIN_TOKEN=x REVIEW_DIR=/tmp/review DEFAULT_MODEL=demo/1 MODELS_ROOT=models python -m defectsvc.main`.
+With `REVIEW_DIR` and `ADMIN_TOKEN` set (compose and the Kubernetes base do), uncertain answers are queued and the labelling
+screen is at `/review`; thresholds are `REVIEW_THRESHOLD`, `REVIEW_RATE`, `REVIEW_WINDOW` (see `src/defectsvc/main.py`).
+With several replicas the image directory must be shared (ReadWriteMany); the base manifest uses a per-pod `emptyDir`.
 The labelling demo with synthetic images: `python scripts/review_demo.py` (admin token `demo`), then open `/review`.
 
 `docker compose up` is checked by CI, not by a person on a laptop. Model files are never committed (`models/` is
