@@ -1,0 +1,506 @@
+{
+ "mode": "full",
+ "started": "2026-12-15 19:06:13 UTC",
+ "stages": {
+  "data": {
+   "ok": true,
+   "seconds": 300.8
+  },
+  "teacher_load": {
+   "ok": true,
+   "seconds": 25.0
+  },
+  "teacher_val": {
+   "ok": true,
+   "seconds": 434.2
+  },
+  "teacher_train": {
+   "ok": true,
+   "seconds": 2301.0
+  },
+  "teacher_test": {
+   "ok": true,
+   "seconds": 711.7
+  },
+  "train_student_gt_only": {
+   "ok": true,
+   "seconds": 1318.7
+  },
+  "train_student_distilled": {
+   "ok": true,
+   "seconds": 1362.9
+  },
+  "export": {
+   "ok": true,
+   "seconds": 6.2
+  },
+  "quantise": {
+   "ok": true,
+   "seconds": 42.7
+  },
+  "int8_eval": {
+   "ok": true,
+   "seconds": 223.4
+  }
+ },
+ "environment": {
+  "device": "cuda",
+  "torch": "2.11.0+cu130",
+  "gpu": "Tesla T4"
+ },
+ "split": {
+  "n_images": 11393,
+  "n_train": 9685,
+  "n_val": 1708,
+  "val_id_sha256": "4f28f67b9968336cb63bde8508e4e596d014f0e9bdfd4f6dbb79f437c31d5e7b",
+  "train_id_sha256": "064ba92dce3820e7f38a77a3a8e6a372a16c5e38ea66cadac173df05a5bec480",
+  "val_positives": [
+   161,
+   47,
+   615,
+   256
+  ],
+  "seed": 42,
+  "val_fraction": 0.15,
+  "n_test_images": 3000
+ },
+ "teacher_files_visible": [
+  "notebooks/kramit1116/deployment-of-best-scoring-model/b5_iw_a_fp32.onnx",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/b5_iw_a_int8.onnx",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_iw_a.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_iw_b.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_plain_a.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_plain_b.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/static_space/model.onnx"
+ ],
+ "teacher_members_used": [
+  {
+   "file": "b5_plain_a.pt",
+   "sha256": "c43fe8b64265366705ffd1693bedaffc395be2d4351bb3d5ca14df5dd8c17246",
+   "bytes": 328289413
+  },
+  {
+   "file": "b5_iw_a.pt",
+   "sha256": "e67978e6a4013bf4133dafe207e7daa3998cefaa0fd33c51e3f147c266e728b9",
+   "bytes": 328285609
+  }
+ ],
+ "teacher": {
+  "members": 2,
+  "views": 2,
+  "scale": 2,
+  "tuned_on_val": {
+   "dice": [
+    0.5517,
+    0.5941,
+    0.7285,
+    0.8103
+   ],
+   "empty_acc": [
+    0.8752,
+    0.9416,
+    0.807,
+    0.9552
+   ],
+   "micro_score": 0.791
+  },
+  "honest_2fold": {
+   "dice": [
+    0.5328,
+    0.5438,
+    0.7203,
+    0.8086
+   ],
+   "empty_acc": [
+    0.9006,
+    0.9608,
+    0.8445,
+    0.9601
+   ],
+   "micro_score": 0.786
+  },
+  "note": "honest_2fold tunes thresholds on half of validation and scores the other half; tuned_on_val is optimistic"
+ },
+ "students": {
+  "student_gt_only": {
+   "train": {
+    "init": "imagenet",
+    "steps_done": 6000,
+    "steps_planned": 6000,
+    "alpha": 0.0,
+    "loss_trace": [
+     [
+      5500,
+      0.4407
+     ],
+     [
+      5550,
+      0.2445
+     ],
+     [
+      5600,
+      0.4652
+     ],
+     [
+      5650,
+      0.2869
+     ],
+     [
+      5700,
+      0.6475
+     ],
+     [
+      5750,
+      0.3214
+     ],
+     [
+      5800,
+      0.5173
+     ],
+     [
+      5850,
+      0.4074
+     ],
+     [
+      5900,
+      0.2488
+     ],
+     [
+      5950,
+      0.3667
+     ]
+    ],
+    "seconds": 1317
+   },
+   "tuned_on_val": {
+    "dice": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "empty_acc": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "micro_score": 0.3
+   },
+   "honest_2fold": {
+    "dice": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "empty_acc": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "micro_score": 0.3
+   },
+   "params": {
+    "defect_a": {
+     "cls_thr": 0.0,
+     "high_thr": 0.2,
+     "min_area": 0,
+     "low_thr": 0.1,
+     "min_cc_area": 0
+    },
+    "defect_b": {
+     "cls_thr": 0.0,
+     "high_thr": 0.2,
+     "min_area": 0,
+     "low_thr": 0.1,
+     "min_cc_area": 0
+    },
+    "defect_c": {
+     "cls_thr": 0.0,
+     "high_thr": 0.2,
+     "min_area": 0,
+     "low_thr": 0.1,
+     "min_cc_area": 0
+    },
+    "defect_d": {
+     "cls_thr": 0.0,
+     "high_thr": 0.2,
+     "min_area": 0,
+     "low_thr": 0.1,
+     "min_cc_area": 0
+    }
+   },
+   "diagnostics": {
+    "max_prob": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "mean_max_prob_per_image": [
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    "gate_mean": [
+     0.1189,
+     0.0446,
+     0.3463,
+     0.139
+    ],
+    "pixels_over_0_5": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "truth_pixels": [
+     127636,
+     33337,
+     3232799,
+     1777924
+    ]
+   }
+  },
+  "student_distilled": {
+   "train": {
+    "init": "imagenet",
+    "steps_done": 6000,
+    "steps_planned": 6000,
+    "alpha": 1.0,
+    "loss_trace": [
+     [
+      5500,
+      1.9877
+     ],
+     [
+      5550,
+      1.9285
+     ],
+     [
+      5600,
+      1.9417
+     ],
+     [
+      5650,
+      1.9383
+     ],
+     [
+      5700,
+      1.9501
+     ],
+     [
+      5750,
+      1.8854
+     ],
+     [
+      5800,
+      1.9019
+     ],
+     [
+      5850,
+      1.949
+     ],
+     [
+      5900,
+      1.9356
+     ],
+     [
+      5950,
+      1.8961
+     ]
+    ],
+    "seconds": 1362
+   },
+   "tuned_on_val": {
+    "dice": [
+     0.4143,
+     0.4474,
+     0.646,
+     0.7181
+    ],
+    "empty_acc": [
+     0.8791,
+     0.9705,
+     0.85,
+     0.9621
+    ],
+    "micro_score": 0.7259
+   },
+   "honest_2fold": {
+    "dice": [
+     0.4068,
+     0.4151,
+     0.6382,
+     0.708
+    ],
+    "empty_acc": [
+     0.8766,
+     0.9766,
+     0.8727,
+     0.9698
+    ],
+    "micro_score": 0.72
+   },
+   "params": {
+    "defect_a": {
+     "cls_thr": 0.4,
+     "high_thr": 0.3,
+     "min_area": 0,
+     "low_thr": 0.25,
+     "min_cc_area": 80
+    },
+    "defect_b": {
+     "cls_thr": 0.3,
+     "high_thr": 0.3,
+     "min_area": 100,
+     "low_thr": 0.2,
+     "min_cc_area": 0
+    },
+    "defect_c": {
+     "cls_thr": 0.4,
+     "high_thr": 0.4,
+     "min_area": 150,
+     "low_thr": 0.25,
+     "min_cc_area": 80
+    },
+    "defect_d": {
+     "cls_thr": 0.3,
+     "high_thr": 0.3,
+     "min_area": 150,
+     "low_thr": 0.25,
+     "min_cc_area": 80
+    }
+   },
+   "diagnostics": {
+    "max_prob": [
+     1.0,
+     1.0,
+     0.9999,
+     0.9984
+    ],
+    "mean_max_prob_per_image": [
+     0.2331,
+     0.0938,
+     0.4924,
+     0.2034
+    ],
+    "gate_mean": [
+     0.1108,
+     0.0288,
+     0.3451,
+     0.1467
+    ],
+    "pixels_over_0_5": [
+     156163,
+     45171,
+     3254563,
+     1748124
+    ],
+    "truth_pixels": [
+     127636,
+     33337,
+     3232799,
+     1777924
+    ]
+   }
+  }
+ },
+ "chosen_student": "student_distilled",
+ "onnx_parity": {
+  "max_abs_diff_seg": 2.2113323211669922e-05,
+  "max_abs_diff_cls": 3.5762786865234375e-07
+ },
+ "int8": {
+  "fp32": {
+   "dice": [
+    0.4143,
+    0.4474,
+    0.646,
+    0.7181
+   ],
+   "empty_acc": [
+    0.8791,
+    0.9705,
+    0.85,
+    0.9621
+   ],
+   "micro_score": 0.7259
+  },
+  "int8_same_thresholds": {
+   "dice": [
+    0.1951,
+    0.2186,
+    0.5292,
+    0.2948
+   ],
+   "empty_acc": [
+    0.947,
+    0.9868,
+    0.7374,
+    0.9952
+   ],
+   "micro_score": 0.5799
+  },
+  "int8_retuned": {
+   "dice": [
+    0.22,
+    0.2761,
+    0.5304,
+    0.3453
+   ],
+   "empty_acc": [
+    0.9257,
+    0.9729,
+    0.7694,
+    0.9855
+   ],
+   "micro_score": 0.5925
+  },
+  "dice_drop_per_class": [
+   0.2192,
+   0.2288,
+   0.1168,
+   0.4233
+  ],
+  "mask_iou_fp32_vs_int8": [
+   0.2008,
+   0.2108,
+   0.4477,
+   0.2435
+  ],
+  "int8_is_default": false,
+  "size_bytes": {
+   "fp32": 27493285,
+   "int8": 7612499
+  },
+  "latency_this_machine": {
+   "fp32": {
+    "batch1": {
+     "p50_ms": 107.0,
+     "p95_ms": 119.9
+    },
+    "batch8": {
+     "p50_ms": 981.5,
+     "p95_ms": 1005.1
+    }
+   },
+   "int8": {
+    "batch1": {
+     "p50_ms": 111.4,
+     "p95_ms": 115.6
+    },
+    "batch8": {
+     "p50_ms": 866.1,
+     "p95_ms": 908.0
+    }
+   }
+  }
+ },
+ "served_file": "student_fp32.onnx",
+ "finished": "2026-12-15 21:02:38 UTC",
+ "verdict": "full run finished"
+}
