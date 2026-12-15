@@ -44,8 +44,9 @@ def test_dashboard_queries_only_use_exported_metrics(model_dir):
 
 
 def test_kind_overlay_patches_the_ort_threads_entry():
-    import yaml
     from pathlib import Path
+
+    import yaml
 
     root = Path(__file__).resolve().parents[1] / "deploy/k8s"
     base = next(yaml.safe_load_all((root / "base/api.yaml").read_text()))
