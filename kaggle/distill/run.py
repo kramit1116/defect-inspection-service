@@ -712,6 +712,14 @@ def main() -> int:
     model.cpu().eval()
     onnx_path = out / "student_fp32.onnx"
     ensure_onnx()
+    # The second full run was killed (out of memory) in int8_eval: the teacher's probabilities for every training and test
+    # image (several GB) were still alive next to two full float32 validation arrays. Only the validation images, masks and
+    # the fp32 tables are needed from here on.
+    Pt_tr = Ct_tr = Pt_te = Ct_te = Pv_t = Cv_t = None
+    all_P = all_C = None
+    import gc
+
+    gc.collect()
 
     def export():
         x = torch.zeros(1, 1, H, W)
@@ -801,7 +809,7 @@ def main() -> int:
         drop = [round(a - b, 4) for a, b in zip(fp32["dice"], same_params["dice"], strict=True)]
         agree = []
         for c in range(4):
-            pa, pb = (models_P32[:, c] > 0.5), (P8[:, c] > 0.5)
+            pa, pb = models_P32[:, c], (P8[:, c] > 0.5)
             u = (pa | pb).sum()
             agree.append(round(float((pa & pb).sum() / u) if u else 1.0, 4))
         return dict(fp32=fp32, int8_same_thresholds=same_params, int8_retuned=retuned, dice_drop_per_class=drop,
@@ -809,7 +817,7 @@ def main() -> int:
                     size_bytes=dict(fp32=onnx_path.stat().st_size, int8=q_path.stat().st_size),
                     latency_this_machine=dict(fp32=latency(onnx_path), int8=latency(q_path)))
 
-    models_P32 = onnx_probs(onnx_path)[0]  # fp32 ONNX probabilities, the reference for the INT8 mask agreement
+    models_P32 = onnx_probs(onnx_path)[0] > 0.5  # fp32 ONNX masks (bool, a quarter of the memory), the reference for the INT8 agreement
     report["int8"] = stage("int8_eval", int8_eval)
     save()
 
