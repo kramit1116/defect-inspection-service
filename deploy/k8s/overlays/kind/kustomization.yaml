@@ -7,8 +7,8 @@ patches:
       - op: replace
         path: /spec/template/spec/containers/0/resources
         value:
-          requests: {cpu: 250m, memory: 256Mi}
-          limits: {cpu: "1", memory: 512Mi}
+          requests: {cpu: 250m, memory: 512Mi}
+          limits: {cpu: "1", memory: 1536Mi}   # 512Mi was OOMKilled under load in CI (run 49670099167)
       - op: replace
         path: /spec/template/spec/volumes/0
         value:
