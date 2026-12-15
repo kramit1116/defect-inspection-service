@@ -18,16 +18,21 @@ spec:
           env:
             - {name: DEFAULT_MODEL, value: demo/1}
             - {name: MODELS_ROOT, value: /models}
+            - {name: REVIEW_DIR, value: /data/review}
           envFrom: [{secretRef: {name: defectsvc-secrets}}]
           readinessProbe: {httpGet: {path: /readyz, port: http}, periodSeconds: 3}
           livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 10}
           resources:
             requests: {cpu: 500m, memory: 512Mi}
             limits: {cpu: "2", memory: 1Gi}
-          volumeMounts: [{name: models, mountPath: /models, readOnly: true}]
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+            - {name: review, mountPath: /data/review}
       volumes:
         - name: models
           emptyDir: {}   # the kind overlay and real clusters replace this with the model volume
+        - name: review
+          emptyDir: {}   # per pod; with more than one replica use a ReadWriteMany claim (README, Limitations)
 ---
 apiVersion: v1
 kind: Service

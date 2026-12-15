@@ -5,7 +5,7 @@ WORKDIR /app
 COPY pyproject.toml ./
 COPY src ./src
 RUN pip install .
-RUN useradd --system --uid 10001 app && mkdir -p /data && chown app /data
+RUN useradd --system --uid 10001 app && mkdir -p /data/review && chown -R app /data
 USER app
 ENV MODELS_ROOT=/models PORT=8000
 EXPOSE 8000

@@ -20,8 +20,10 @@ services:
       DEFAULT_MODEL: demo/1
       DATABASE_URL: postgresql://defect:defect@postgres:5432/defect
       ADMIN_TOKEN: ${ADMIN_TOKEN:-change-me}
+      REVIEW_DIR: /data/review
     volumes:
       - ./models:/models:ro
+      - reviewdata:/data/review
     ports: ["8000:8000"]
 
   prometheus:
@@ -44,3 +46,4 @@ services:
 
 volumes:
   pgdata:
+  reviewdata:
