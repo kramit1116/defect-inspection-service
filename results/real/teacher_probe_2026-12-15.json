@@ -1,0 +1,97 @@
+{
+ "mode": "probe",
+ "started": "2026-12-15 12:55:28 UTC",
+ "stages": {
+  "data": {
+   "ok": true,
+   "seconds": 118.8
+  },
+  "teacher_load": {
+   "ok": true,
+   "seconds": 23.5
+  },
+  "teacher_val": {
+   "ok": true,
+   "seconds": 426.6
+  }
+ },
+ "environment": {
+  "device": "cuda",
+  "torch": "2.11.0+cu130",
+  "gpu": "Tesla T4"
+ },
+ "split": {
+  "n_images": 11393,
+  "n_train": 9685,
+  "n_val": 1708,
+  "val_id_sha256": "4f28f67b9968336cb63bde8508e4e596d014f0e9bdfd4f6dbb79f437c31d5e7b",
+  "train_id_sha256": "064ba92dce3820e7f38a77a3a8e6a372a16c5e38ea66cadac173df05a5bec480",
+  "val_positives": [
+   161,
+   47,
+   615,
+   256
+  ],
+  "seed": 42,
+  "val_fraction": 0.15,
+  "n_test_images": 3000
+ },
+ "teacher_files_visible": [
+  "notebooks/kramit1116/deployment-of-best-scoring-model/b5_iw_a_fp32.onnx",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/b5_iw_a_int8.onnx",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_iw_a.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_iw_b.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_plain_a.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/release/models/b5_plain_b.pt",
+  "notebooks/kramit1116/deployment-of-best-scoring-model/static_space/model.onnx"
+ ],
+ "teacher_members_used": [
+  {
+   "file": "b5_plain_a.pt",
+   "sha256": "c43fe8b64265366705ffd1693bedaffc395be2d4351bb3d5ca14df5dd8c17246",
+   "bytes": 328289413
+  },
+  {
+   "file": "b5_iw_a.pt",
+   "sha256": "e67978e6a4013bf4133dafe207e7daa3998cefaa0fd33c51e3f147c266e728b9",
+   "bytes": 328285609
+  }
+ ],
+ "teacher": {
+  "members": 2,
+  "views": 2,
+  "scale": 2,
+  "tuned_on_val": {
+   "dice": [
+    0.5517,
+    0.5941,
+    0.7285,
+    0.8103
+   ],
+   "empty_acc": [
+    0.8752,
+    0.9416,
+    0.807,
+    0.9552
+   ],
+   "micro_score": 0.791
+  },
+  "honest_2fold": {
+   "dice": [
+    0.5328,
+    0.5438,
+    0.7203,
+    0.8086
+   ],
+   "empty_acc": [
+    0.9006,
+    0.9608,
+    0.8445,
+    0.9601
+   ],
+   "micro_score": 0.786
+  },
+  "note": "honest_2fold tunes thresholds on half of validation and scores the other half; tuned_on_val is optimistic"
+ },
+ "verdict": "probe finished"
+}

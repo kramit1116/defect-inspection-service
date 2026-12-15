@@ -67,3 +67,10 @@
   matches its manifest; versions are immutable.
 - Still open: M1/M2 Kaggle kernels. They need the teacher weights (design 3.1) and the competition data attached
   to the owner's Kaggle account; neither can be checked from the session. M9 measurements of the real model depend on them.
+
+## 2026-12-15 teacher probe collected
+
+Kernel defect-distill (mode probe, Tesla T4): teacher loads from the attached notebook output (members b5_plain_a.pt and
+b5_iw_a.pt, 2 views, scale 2). Validation split 1,708 images (seed 42, 15%). Teacher Dice per class 0.533/0.544/0.720/0.809
+(honest 2-fold thresholds), micro 0.786; tuned on all of validation it is 0.791 (optimistic). Matches the source notebook
+(0.788). Raw: results/real/teacher_probe_2026-12-15.json. Next: mode full (students, ONNX, INT8), submitted as a later job.
