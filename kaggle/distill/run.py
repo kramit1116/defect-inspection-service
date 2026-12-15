@@ -259,7 +259,18 @@ def drift_profile(rows: list[dict[str, float]]) -> dict:
 # ----------------------------------------------------------------------------------- models (need torch)
 
 
+def ensure_smp():
+    """The Kaggle image has no segmentation_models_pytorch; install it once (internet is on for this kernel)."""
+    try:
+        import segmentation_models_pytorch  # noqa: F401
+    except ModuleNotFoundError:
+        import subprocess
+
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", "segmentation-models-pytorch"], check=True)
+
+
 def build_net(arch: str, enc: str, weights: str | None):
+    ensure_smp()
     import segmentation_models_pytorch as smp
 
     cls = getattr(smp, arch)
