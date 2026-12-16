@@ -1,8 +1,9 @@
 name: ci
-# Runs on main and on claude/ci only, to save the shared Actions minutes.
+# Runs on main and on pull requests.
 on:
   push:
-    branches: [main, claude/ci]
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
