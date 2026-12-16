@@ -1,0 +1,95 @@
+{
+ "name": "defect-student",
+ "version": "1",
+ "onnx_file": "student_fp32.onnx",
+ "onnx_sha256": "b8a1b9b43437e7ed36bfca5fbd76ccc6fb5a32867c9cd657b30f42abbe0e3a12",
+ "params": {
+  "defect_a": {
+   "cls_thr": 0.4,
+   "high_thr": 0.2,
+   "min_area": 100,
+   "low_thr": 0.2,
+   "min_cc_area": 80
+  },
+  "defect_b": {
+   "cls_thr": 0.5,
+   "high_thr": 0.7,
+   "min_area": 100,
+   "low_thr": 0.25,
+   "min_cc_area": 80
+  },
+  "defect_c": {
+   "cls_thr": 0.0,
+   "high_thr": 0.5,
+   "min_area": 50,
+   "low_thr": 0.35,
+   "min_cc_area": 80
+  },
+  "defect_d": {
+   "cls_thr": 0.0,
+   "high_thr": 0.5,
+   "min_area": 150,
+   "low_thr": 0.35,
+   "min_cc_area": 80
+  }
+ },
+ "kind": "real",
+ "notes": "student Unet/tu-mobilenetv3_large_100 (student_distilled); teacher members used: 2; FP32 served",
+ "parts": [
+  {
+   "file": "student_fp32.onnx.part00",
+   "sha256": "8a32d29034d74bfe0614531ccde5870ce40fab97cc398ecaa4f9a4c37256bbf8",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part01",
+   "sha256": "42071c977a8adc0803a5ebae3cb7956795ab35d5291d01eea4e163f9eedf3779",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part02",
+   "sha256": "2a5ed3b10f13ff7897bc1e5b58600d47b5dbe6093d3ed45a7754c4672af6f75c",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part03",
+   "sha256": "cbb42cbd09ff2748d7306b58780336873b8cc54dc0f5687b9f929d55a8e45060",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part04",
+   "sha256": "043ede10370f07a17017e4554b4bc2eef78d671aba92fcf5f4db367fb8580f03",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part05",
+   "sha256": "fbec218522092a92f7d84b28a1f0888aa95d58e4a28b66bb5ec8da51f374b710",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part06",
+   "sha256": "a8c893fea439ff8006abad66490b264239019eb8ff7c38ec3189429fb1af1ae5",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part07",
+   "sha256": "9d7a6343e93339644be79bc0650865735a51bb91ede5320461590c355831844d",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part08",
+   "sha256": "04605f243413798b817c474907a70ba89adf9678ee8000f9e273703c39359df0",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part09",
+   "sha256": "eb614df292f717b0d357f58ef8125574f4c3b50c1fb3aa6cc0e39d489c4f9db0",
+   "bytes": 2500000
+  },
+  {
+   "file": "student_fp32.onnx.part10",
+   "sha256": "e71820af5ebc966bdd807d359981eafa620f5753fe69cf00b7288207e72756a2",
+   "bytes": 2493285
+  }
+ ]
+}
