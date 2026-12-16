@@ -54,13 +54,13 @@ ignored); `scripts/fetch_model.py` installs a version from a directory or URL af
 
 ## Tests
 
-`make check` runs ruff, mypy (strict) and pytest (about 150 tests; the Postgres ones run when `DEFECT_TEST_DSN` is
+`make check` runs ruff, mypy (strict) and pytest (157 tests without Postgres, 191 with it; the Postgres ones run when `DEFECT_TEST_DSN` is
 set). `make ui-check` rebuilds the labelling page and fails if the committed build differs. The browser test is
 `ui/e2e/review.cjs` (Playwright, 390, 820 and 1440 px, keyboard-only painting).
 
 CI (`.github/workflows/ci.yml`) runs on `main` and `claude/ci` only. On `claude/ci`, run 49671457215 (commit c21ef45) passed
 all five jobs: `check`, `demo-model`, `ui-e2e`, `compose` and `kind`. In `kind`, 64 concurrent clients for 90 s against the demo
-model (1 CPU limit, `ORT_THREADS=1`) made KEDA scale the api from 1 to 3 replicas on `avg(queue_depth)` above 4, and it
+model (1 CPU limit, `ORT_THREADS=1`) made KEDA ask for 5 replicas of the api on `avg(queue_depth)` above 4: 3 pods became ready and 2 stayed Pending ("Insufficient cpu" on the kind node), and it
 returned to 1 afterwards. During the load 1,106 requests were answered (11.8 images/s, p50 4.5 s, p95 9.7 s: one CPU per
 pod and a deliberately overloaded queue) with no transport errors. This tests the scaling mechanism, not the real model.
 The first kind runs failed for two reasons that the diagnostics added in the fix stage made visible: the load went through
