@@ -248,4 +248,4 @@ and its blind spots; why uncertain images, not random ones, go to labelling (and
   ONNX Runtime thread (default 1), so the load runs measured one core. `ORT_THREADS` now exists; the real model was re-measured
   with 4 threads: 15.8 images/s at concurrency 1 and 22.1 at concurrency 8 (README).
 - **Release swap hung requests.** The batcher cancelled its worker on stop and never answered the running batch. It now drains.
-- **Autoscaling on kind** failed under load in CI (59 answers, 1,963 transport errors, no scale-up) and is untested.
+- **Autoscaling on kind** first failed under load in CI (59 answers, 1,963 transport errors, no scale-up): the load went through `kubectl port-forward` and the api pod was OOMKilled. After both fixes it passed with the demo model (see the README, CI section).

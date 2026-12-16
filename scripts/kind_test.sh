@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Autoscaling test on kind: replicas must rise under load and fall after it.
 # Needs docker, kind, kubectl and a trained model in ./models (make demo-model).
-# Not runnable in the build session (images cannot be pulled there); CI runs it on claude/ci.
+# CI runs it in the `kind` job.
 set -euo pipefail
 KEDA_VERSION=2.17.2
 CLUSTER=defectsvc

@@ -60,7 +60,7 @@ ignored); `scripts/fetch_model.py` installs a version from a directory or URL af
 set). `make ui-check` rebuilds the labelling page and fails if the committed build differs. The browser test is
 `ui/e2e/review.cjs` (Playwright, 390, 820 and 1440 px, keyboard-only painting).
 
-CI (`.github/workflows/ci.yml`) runs on `main` and on pull requests (badge above). A run passed
+CI (`.github/workflows/ci.yml`) runs on `main` and on pull requests (badge above). [A run](https://github.com/kramit1116/defect-inspection-service/actions/runs/49671457215) passed
 all five jobs: `check`, `demo-model`, `ui-e2e`, `compose` and `kind`. In `kind`, 64 concurrent clients for 90 s against the demo
 model (1 CPU limit, `ORT_THREADS=1`) made KEDA ask for 5 replicas of the api on `avg(queue_depth)` above 4: 3 pods became ready and 2 stayed Pending ("Insufficient cpu" on the kind node), and it
 returned to 1 afterwards. During the load 1,106 requests were answered (11.8 images/s, p50 4.5 s, p95 9.7 s: one CPU per
