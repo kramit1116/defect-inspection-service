@@ -1,5 +1,7 @@
 # defect-inspection-service
 
+[![CI](https://github.com/kramit1116/defect-inspection-service/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kramit1116/defect-inspection-service/actions/workflows/ci.yml)
+
 A CPU inference service for surface-defect segmentation on 800x128 images (four defect types), with versioned
 models, shadow and canary releases, rollback, drift monitoring, a labelling screen for uncertain images, and
 Kubernetes manifests with autoscaling on queue depth.
