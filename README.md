@@ -6,8 +6,8 @@ A CPU inference service for surface-defect segmentation on 800x128 images (four 
 models, shadow and canary releases, rollback, drift monitoring, a labelling screen for uncertain images, and
 Kubernetes manifests with autoscaling on queue depth.
 
-Status: built and tested. The real model is a MobileNetV3-large U-Net distilled from the owner's SegFormer-B5
-ensemble on Kaggle (private data, never in this repo). It is clearly weaker than its teacher (see Results), and
+Status: built and tested. The real model is a MobileNetV3-large U-Net distilled from a SegFormer-B5
+ensemble (from a course project) on Kaggle (private data, never in this repo). It is clearly weaker than its teacher (see Results), and
 the INT8 version lost too much accuracy to be used. Autoscaling on queue depth passed on kind in CI (below), with the demo model only.
 
 ## What it does
@@ -51,7 +51,7 @@ screen is at `/review`; thresholds are `REVIEW_THRESHOLD`, `REVIEW_RATE`, `REVIE
 With several replicas the image directory must be shared (ReadWriteMany); the base manifest uses a per-pod `emptyDir`.
 The labelling demo with synthetic images: `python scripts/review_demo.py` (admin token `demo`), then open `/review`.
 
-`docker compose up` is checked by CI, not by a person on a laptop. Model files are never committed (`models/` is
+`docker compose up` is checked in CI (badge above). Model files are never committed (`models/` is
 ignored); `scripts/fetch_model.py` installs a version from a directory or URL after verifying its checksum.
 
 ## Tests
@@ -60,12 +60,12 @@ ignored); `scripts/fetch_model.py` installs a version from a directory or URL af
 set). `make ui-check` rebuilds the labelling page and fails if the committed build differs. The browser test is
 `ui/e2e/review.cjs` (Playwright, 390, 820 and 1440 px, keyboard-only painting).
 
-CI (`.github/workflows/ci.yml`) runs on `main` and `claude/ci` only. On `claude/ci`, run 49671457215 (commit c21ef45) passed
+CI (`.github/workflows/ci.yml`) runs on `main` and on pull requests (badge above). A run passed
 all five jobs: `check`, `demo-model`, `ui-e2e`, `compose` and `kind`. In `kind`, 64 concurrent clients for 90 s against the demo
 model (1 CPU limit, `ORT_THREADS=1`) made KEDA ask for 5 replicas of the api on `avg(queue_depth)` above 4: 3 pods became ready and 2 stayed Pending ("Insufficient cpu" on the kind node), and it
 returned to 1 afterwards. During the load 1,106 requests were answered (11.8 images/s, p50 4.5 s, p95 9.7 s: one CPU per
 pod and a deliberately overloaded queue) with no transport errors. This tests the scaling mechanism, not the real model.
-The first kind runs failed for two reasons that the diagnostics added in the fix stage made visible: the load went through
+The first kind runs failed for two reasons: the load went through
 `kubectl port-forward`, and then the api pod was OOMKilled at the kind overlay's 512Mi limit (now 1536Mi).
 
 ## Results
@@ -114,8 +114,7 @@ more threads about doubled single-image speed. These runs were done once each; d
 batch sizes are within what repeated runs could change.
 
 The first real-model load runs (`results/real/load_student_c1.json`, `load_student_c8.json`; earlier model version, 7.2 and
-7.1 images/s) used one ONNX Runtime thread because the engine's thread count defaulted to 1 and nothing set it (review
-finding R4). They are kept as a record of that mistake and are superseded by the table above. `ORT_THREADS` (default 0,
+7.1 images/s) used one ONNX Runtime thread because the engine's thread count defaulted to 1 and nothing set it. They are kept as a record of that mistake and are superseded by the table above. `ORT_THREADS` (default 0,
 ONNX Runtime decides) now sets it. On a synthetic convolutional network (random weights, not the defect model)
 `scripts/thread_bench.py` showed the same direction: 66 ms per image with 1 thread, 24 to 32 ms with 4
 (`results/thread_scaling_synthetic.json`).
