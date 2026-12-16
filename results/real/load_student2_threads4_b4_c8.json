@@ -1,0 +1,22 @@
+{
+ "url_kind": "service",
+ "seconds": 40.2,
+ "concurrency": 8,
+ "requests_ok": 856,
+ "status_codes": {
+  "200": 856
+ },
+ "transport_errors": {},
+ "images_per_second": 21.29,
+ "latency_ms": {
+  "p50": 375.3,
+  "p95": 418.4,
+  "p99": 436.4
+ },
+ "date": "2026-12-16",
+ "machine": "x86_64",
+ "processor": "x86_64",
+ "commit": "0a6f8d1",
+ "server_settings": "model=student/2 ORT_THREADS=4 MAX_BATCH=4 MAX_WAIT_MS=5",
+ "cpus": 4
+}
