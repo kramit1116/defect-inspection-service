@@ -54,6 +54,14 @@ The labelling demo with synthetic images: `python scripts/review_demo.py` (admin
 `docker compose up` is checked in CI (badge above). Model files are never committed (`models/` is
 ignored); `scripts/fetch_model.py` installs a version from a directory or URL after verifying its checksum.
 
+The real model (`student/2`, 27.5 MB) is on Hugging Face at
+[kramit1116/defect-inspection-student](https://huggingface.co/kramit1116/defect-inspection-student):
+
+```
+python scripts/fetch_model.py https://huggingface.co/kramit1116/defect-inspection-student/resolve/main student 2
+ADMIN_TOKEN=x REVIEW_DIR=/tmp/review DEFAULT_MODEL=student/2 MODELS_ROOT=models python -m defectsvc.main
+```
+
 ## Tests
 
 `make check` runs ruff, mypy (strict) and pytest (157 tests without Postgres, 191 with it; the Postgres ones run when `DEFECT_TEST_DSN` is
