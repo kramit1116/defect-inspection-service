@@ -68,9 +68,11 @@ The first kind runs failed for two reasons that the diagnostics added in the fix
 
 ## Results
 
-Raw files are in `results/` and `results/real/`. The real-data numbers come from one Kaggle run (T4 GPU, 114 minutes,
+Raw files are in `results/` and `results/real/`. The real-data numbers come from one Kaggle run (T4 GPU, about 2 hours,
 seed 42, 11,393 training images, 1,708 held-out validation images, 3,000 test images that were only used for the
-teacher's probabilities). Source: `results/real/distill_full_2026-12-15.json` (code in `kaggle/`).
+teacher's probabilities), run after the training loss was changed to work on logits. Source:
+`results/real/distill_full_logits_2026-12-16.json` (code in `kaggle/`). The earlier run with the old loss is kept in
+`results/real/distill_full_2026-12-15.json`; its distilled student scored the same (micro 0.721).
 
 Dice per defect class on validation, thresholds tuned on one half and scored on the other (two folds, so not
 optimistic):
@@ -78,45 +80,47 @@ optimistic):
 | Model | a | b | c | d | micro score |
 |---|---|---|---|---|---|
 | Teacher: 2 SegFormer-B5 members, 2 views, scale 2 | 0.533 | 0.544 | 0.720 | 0.809 | 0.786 |
-| Student, distilled (served) | 0.407 | 0.415 | 0.638 | 0.708 | 0.720 |
-| Student, ground truth only | 0.0 | 0.0 | 0.0 | 0.0 | 0.30 |
+| Student, distilled (served, `student/2`) | 0.356 | 0.473 | 0.646 | 0.718 | 0.721 |
+| Student, ground truth only | 0.0 | 0.0 | 0.237 | 0.441 | 0.467 |
 
 - The student keeps about 92% of the teacher's micro score and is much smaller (FP32 ONNX 27.5 MB), but it is worse on every
   class. Classes a and b (rare: 161 and 47 positive validation images) are weak for both models; the student loses
-  about 0.13 Dice there. Class b has 47 positive images, so its numbers are noisy.
-- The ground-truth-only student **failed to train** with this recipe in two full runs: its probabilities were 0 on all of
-  validation. The cause found in review (R5), not yet confirmed by a run: the training loss rebuilt logits from fp16
-  sigmoid outputs clamped to [1e-6, 1-1e-6]; below about -17 the fp16 sigmoid is exactly 0 and the clamp passes no
-  gradient, so such pixels never recovered. The training code now computes the loss on logits (`student_wrapper.logits`,
-  `kaggle/distill/run.py`). Neither student has been retrained with it, so the numbers in this table come from the old loss
-  and the distilled student may also be weaker because of it. So there is no measured gap between distilling and not distilling, and the table row is a failed baseline, not evidence for distillation.
-- ONNX export is faithful: largest difference to PyTorch 2.2e-5 (segmentation) and 3.6e-7 (class score).
-- INT8 (static quantisation) is **not usable**: micro score 0.58 with the FP32 thresholds and 0.59 after re-tuning,
-  against 0.73 for FP32 on the same split (Dice drop 0.12 to 0.42 by class). The size is 7.6 MB, but it was not served and
-  it was not faster on the Kaggle CPU (batch 1 p50 111 ms against 107 ms for FP32). FP32 is the served model.
+  0.18 Dice on a and 0.07 on b. Class b has 47 positive images, so its numbers are noisy.
+- The ground-truth-only student is much worse than the distilled one (0.467 against 0.721 micro), but it is not a clean
+  baseline. With the logits loss it now learns classes c and d (Dice 0.24 and 0.44), yet its probabilities for a and b are
+  still 0 on all of validation (Dice 0.0). The earlier explanation (fp16 sigmoid underflow) was therefore not the whole
+  cause, and the cause of the dead a and b outputs is not known. Read the gap as "distillation helped a lot with this
+  recipe and this training budget", one seed, not as a tuned comparison.
+- ONNX export is faithful: largest difference to PyTorch 1.4e-5 (segmentation) and 5.7e-7 (class score).
+- INT8 (static quantisation) is **not usable**: micro score 0.645 with the FP32 thresholds and 0.660 after re-tuning,
+  against 0.725 for FP32 on the same (tuned) split; Dice drop by class 0.15 / 0.26 / 0.09 / 0.14. The size is 7.6 MB, but it was
+  not faster on the Kaggle CPU (batch 1 p50 146 ms against 144 ms for FP32). FP32 is the served model.
 
-Service load, real model, FP32, on a 4-vCPU container with the load generator on the same machine (so a lower bound),
-40 s each, synthetic 800x128 PNGs (`scripts/load.py`, files `results/real/load_student_c*.json`):
+Service load, real model (`student/2`), FP32, `ORT_THREADS=4`, on a 4-vCPU container with the load generator on the same
+machine (so a lower bound), 40 s each, synthetic 800x128 PNGs (`scripts/load.py`, files
+`results/real/load_student2_threads4_*.json`, which record the commit and server settings):
 
-| Concurrency | Throughput | p50 | p95 |
-|---|---|---|---|
-| 1 | 7.2 images/s | 138 ms | 146 ms |
-| 8 | 7.1 images/s | 1,117 ms | 1,232 ms |
+| MAX_BATCH | Concurrency | Throughput | p50 | p95 |
+|---|---|---|---|---|
+| 8 | 1 | 15.8 images/s | 61 ms | 77 ms |
+| 8 | 8 | 22.1 images/s | 359 ms | 406 ms |
+| 4 | 8 | 21.3 images/s | 375 ms | 418 ms |
+| 1 | 8 | 19.5 images/s | 405 ms | 457 ms |
 
-Correction (review finding R4): these two runs used one ONNX Runtime thread per model, because the engine's thread
-count defaulted to 1 and nothing set it. So the load numbers above measure one core out of four, and the earlier
-sentence "the model already uses the cores" was wrong: c1 is one image at a time on one core, and the c8 p50 of 1,117 ms
-is about 8 x 138 ms because requests wait for that one core. `ORT_THREADS` (default 0, ONNX Runtime decides) now sets it.
+Dynamic batching gives about 13% more throughput than no batching at concurrency 8 (22.1 against 19.5 images/s), and
+more threads about doubled single-image speed. These runs were done once each; differences of a few percent between the
+batch sizes are within what repeated runs could change.
 
-What is measured about threads: `scripts/thread_bench.py` on a synthetic convolutional network (not the defect model, random
-weights) on this 4-vCPU machine takes 66 ms per image with 1 thread and 24 to 32 ms with 4 threads
-(`results/thread_scaling_synthetic.json`). The real model has not been re-measured with more threads, because its weights
-are only on Kaggle: the load table above is **pending a rerun** with `ORT_THREADS=4` (and batch sizes), and the cost figure
-below is an upper bound, probably up to 2 to 4 times too high, until then.
+The first real-model load runs (`results/real/load_student_c1.json`, `load_student_c8.json`; earlier model version, 7.2 and
+7.1 images/s) used one ONNX Runtime thread because the engine's thread count defaulted to 1 and nothing set it (review
+finding R4). They are kept as a record of that mistake and are superseded by the table above. `ORT_THREADS` (default 0,
+ONNX Runtime decides) now sets it. On a synthetic convolutional network (random weights, not the defect model)
+`scripts/thread_bench.py` showed the same direction: 66 ms per image with 1 thread, 24 to 32 ms with 4
+(`results/thread_scaling_synthetic.json`).
 
-Cost per 1,000 images follows from the throughput: 1,000 / 7.2 = about 139 seconds of one 4-vCPU machine (one core in use).
-At an **assumed** price of 0.20 USD per hour for such a machine (a placeholder, not a quote), that is about 0.008 USD per
-1,000 images at full load; at 30% utilisation it is about 0.03 USD. Change the price to your own.
+Cost per 1,000 images follows from the throughput: 1,000 / 22.1 = about 45 seconds of one 4-vCPU machine at full load.
+At an **assumed** price of 0.20 USD per hour for such a machine (a placeholder, not a quote), that is about 0.0025 USD per
+1,000 images at full load; at 30% utilisation it is about 0.008 USD. Change the price to your own.
 
 Synthetic-data results (the demo model, only to test the serving and release code):
 
@@ -126,13 +130,13 @@ Synthetic-data results (the demo model, only to test the serving and release cod
 | Drift detection on a synthetic stream: no alert in 270 unshifted checks; detected after 70 images (blur), 140 (defect rate 0.5 to 0.8), 150 (brightness +0.08) | see file | `results/drift_synthetic.json` |
 
 The drift alert level is PSI 0.25 because the noise with 10 bins and 300 images is 0.05 to 0.13. The
-drift profile of the real model comes from validation images (`results/real/drift_profile_2026-12-15.json`).
+drift profile of the real model comes from validation images (`results/real/drift_profile_2026-12-16.json`).
 
 Not measured: the real model on real review traffic (there is none), latency under Kubernetes.
 
 ## What is not done
 
-- A better student: more steps, a larger backbone, or a fixed ground-truth baseline would be the next experiments.
+- A better student: more steps, a larger backbone, or a ground-truth baseline whose a and b outputs train would be the next experiments.
   The weights live on Kaggle and are installed with `scripts/assemble_model.py` (checksum-verified).
 - Autoscaling was tested on kind with the demo model only; the real model's memory and CPU needs there are not measured.
 - No real users, no production traffic; one process per pod; the review queue and release state are small and

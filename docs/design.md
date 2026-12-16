@@ -240,11 +240,12 @@ and its blind spots; why uncertain images, not random ones, go to labelling (and
   training loss was still 0.25 to 0.65. Cause, found in review: the wrapper applied `sigmoid` inside fp16 autocast and the
   loss rebuilt logits as `log(p / (1 - p))` from probabilities clamped to `[1e-6, 1 - 1e-6]`. An fp16 sigmoid is exactly 0
   below about -17, and `clamp` has zero gradient outside its range, so a pixel pushed that far negative never got a gradient
-  again. The distilled student has the same dead zone, so its 0.72 may be a lower bound. Fix: train on logits
-  (`binary_cross_entropy_with_logits`, sigmoid in fp32 only for Dice). Not yet rerun on Kaggle; the table in the README is
-  still from the old loss.
+  again. Fix: train on logits
+  (`binary_cross_entropy_with_logits`, sigmoid in fp32 only for Dice). Rerun on Kaggle (2026-12-16): the distilled student was unchanged (micro 0.721, so no lower-bound effect), and the
+  ground-truth-only student now learns classes c and d (micro 0.467) but still outputs probability 0 for a and b. So the fp16
+  explanation was incomplete and the remaining cause is unknown.
 - **Load explanation.** The first README said throughput did not grow because the model used all cores. The engine used one
-  ONNX Runtime thread (default 1), so the load runs measured one core. `ORT_THREADS` now exists; the real model is still to be
-  re-measured.
+  ONNX Runtime thread (default 1), so the load runs measured one core. `ORT_THREADS` now exists; the real model was re-measured
+  with 4 threads: 15.8 images/s at concurrency 1 and 22.1 at concurrency 8 (README).
 - **Release swap hung requests.** The batcher cancelled its worker on stop and never answered the running batch. It now drains.
 - **Autoscaling on kind** failed under load in CI (59 answers, 1,963 transport errors, no scale-up) and is untested.
