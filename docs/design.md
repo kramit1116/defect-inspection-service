@@ -1,6 +1,6 @@
 # Design
 
-Status: written before any code (2026-12-14). The build updates it when a decision changes, and section 10
+Status: written before implementation (2026-12-14) and updated when a decision changed. Section 10
 records what failed.
 
 ## 1. The problem
@@ -9,7 +9,7 @@ A line camera takes 800x128 pictures of a metal surface. For each picture we wan
 defect types (`defect_a` to `defect_d`), fast enough to keep up with the line, on ordinary CPUs, with a way to
 see when the camera or the material changes and a way for people to correct the model where it is unsure.
 
-The owner already solved the modelling part in a course project (`DL-GenAI-Project`, private): an ensemble of
+The modelling part was already solved in a course project (`DL-GenAI-Project`): an ensemble of
 four SegFormer-B5 models, 2x input upsampling, flip TTA and per-class hysteresis thresholds. It scored 0.75136 on
 the competition's public leaderboard. Per-class Dice on its honest validation split was 0.552 / 0.553 / 0.731 /
 0.809: classes a and b are weak. That ensemble is far too slow for a CPU service (four B5 models at 2x scale with
@@ -76,10 +76,10 @@ Fixed assumptions:
 
 ### 3.1 Model
 
-- **Teacher.** The SegFormer-B5 ensemble from the owner's Kaggle notebook. Its checkpoints (`b5_*.pt`) were
+- **Teacher.** The SegFormer-B5 ensemble from the author's Kaggle notebook. Its checkpoints (`b5_*.pt`) were
   written to the notebook's `/kaggle/working`, so a new kernel can attach that notebook's output as a source.
-  Fallbacks in order: the single SegFormer-B5 on the owner's Hugging Face model page; the earlier CNN ensemble
-  (U-Net ResNet34 + U-Net++ EfficientNet-B2) if the owner uploads it as a private Kaggle dataset. Milestone 1
+  Fallbacks in order: the single SegFormer-B5 on the author's Hugging Face model page; the earlier CNN ensemble
+  (U-Net ResNet34 + U-Net++ EfficientNet-B2) if it is uploaded as a private Kaggle dataset. Milestone 1
   finds out which one exists; the README names the teacher that was actually used.
 - **Student.** U-Net with an ImageNet-pretrained lightweight encoder, at native 128x800 (no upsampling), four
   sigmoid mask outputs and a four-way presence head (as in the source project, the presence head gates empty
@@ -147,7 +147,7 @@ Real weights cannot be committed and nothing can be published from these runs. S
   uses it when no real model is present. Everything (service, canary, drift, review loop, kind test) works on
   it. Its masks are only good on synthetic images, and the UI shows a "demo model" banner.
 - `scripts/fetch_model.py` downloads a real model version by URL and checks its sha256 from a pinned manifest.
-  It stays inactive until the owner publishes the weights (listed under "Needs the owner" when it is time).
+  It stays inactive until the weights are published.
 
 ### 3.5 Review loop
 
@@ -186,7 +186,7 @@ Real weights cannot be committed and nothing can be published from these runs. S
 - **Size:** parameters and file size of FP32 and INT8 ONNX.
 - **Latency and throughput (CPU):** p50/p95 per image at batch 1, and throughput through the service with
   dynamic batching at several concurrency levels, using a fixed load script. Hardware and thread settings
-  recorded. Real-model numbers come from a Kaggle CPU kernel (and the session, if the model parts can be
+  recorded. Real-model numbers come from a Kaggle CPU kernel (and a local machine, if the model parts can be
   collected); demo-model numbers are labelled as such.
 - **Cost per 1,000 images:** measured throughput per vCPU times a stated on-demand vCPU-hour price (source and
   date in the results file), by a script; no number written by hand.
@@ -197,14 +197,14 @@ Real weights cannot be committed and nothing can be published from these runs. S
 
 | Risk | Effect | What we do |
 |---|---|---|
-| Teacher checkpoints not in the old notebook output, and Hugging Face not reachable from Kaggle | no distillation | fallback list in 3.1; if none works, ask the owner (one exact step) and meanwhile train the student on ground truth only, labelled as such |
+| Teacher checkpoints not in the old notebook output, and Hugging Face not reachable from Kaggle | no distillation | fallback list in 3.1; if none works, ask the author to publish one (one exact step) and meanwhile train the student on ground truth only, labelled as such |
 | Split mismatch with the teacher | leakage, inflated student numbers | id-hash check in the kernel (rule 1) |
 | Teacher inference over all images is too slow (4 B5 models x 4 flips x 2x scale) | Kaggle 12 h / weekly GPU quota | run teacher once, store uint8 probabilities, reuse; drop TTA or members if needed and report it |
 | INT8 hurts thin and small defects (a, b) most | silent quality loss | per-class Dice drop gate (3.1); FP32 fallback |
 | Results files over 3 MB cannot be collected | no local benchmark of the real model | small student target; split model into parts with sha256 |
 | CPU latency numbers are noisy on shared machines | misleading results | many repetitions, warm-up, report p50/p95 and hardware; do not compare numbers across machines |
 | Synthetic demo is mistaken for real quality | dishonest README | rule 5; synthetic numbers live in separate files and tables |
-| kind / KEDA images cannot be pulled in the session | autoscaling untested | run that check in CI on `claude/ci`, within the CI budget |
+| kind / KEDA images cannot be pulled in the development environment | autoscaling untested | run that check in CI, within the CI budget |
 | Leaking private material from the source project | privacy | copy code ideas, never the reports, student ids, notebooks or any competition image |
 
 ## 7. Milestones, each with a check
@@ -220,7 +220,7 @@ Real weights cannot be committed and nothing can be published from these runs. S
 | M6 | Drift monitor and alert rules | tests on shifted and unshifted synthetic streams; detection delay and false alarms saved to `results/drift_synthetic.json` |
 | M7 | Review queue, labelling UI, dataset snapshots | Playwright: open queued image, paint, save, snapshot contains the edit; same content gives same snapshot id; UI checked at 390/820/1440 px and with keyboard only |
 | M8 | docker compose, Grafana dashboards, k8s manifests, kind + KEDA test | `docker compose up` then smoke script passes; kind script shows replicas rising under load and falling after |
-| M9 | Measurements and docs: latency/throughput, cost, real-model numbers from Kaggle, README with screenshot and diagram, CI | every README number traceable to a `results/` file; CI green on `claude/ci` in under 10 minutes |
+| M9 | Measurements and docs: latency/throughput, cost, real-model numbers from Kaggle, README with screenshot and diagram, CI | every README number traceable to a `results/` file; CI green in under 10 minutes |
 
 ## 8. Interview angles the design must support
 
@@ -228,7 +228,7 @@ Why distil instead of serving the ensemble; why the split hash matters; why stat
 how the batcher trades latency for throughput; why canary routing hashes the request id; what PSI measures
 and its blind spots; why uncertain images, not random ones, go to labelling (and the bias that adds).
 
-## 9. Open questions (decided during the build, recorded here)
+## 9. Open questions
 
 - Which teacher was actually available (M1).
 - Which student encoder won (M2).
@@ -237,7 +237,7 @@ and its blind spots; why uncertain images, not random ones, go to labelling (and
 ## 10. What failed
 
 - **Ground-truth-only student collapsed (two full runs).** Its probabilities were 0 everywhere on validation while the
-  training loss was still 0.25 to 0.65. Cause, found in review: the wrapper applied `sigmoid` inside fp16 autocast and the
+  training loss was still 0.25 to 0.65. Cause: the wrapper applied `sigmoid` inside fp16 autocast and the
   loss rebuilt logits as `log(p / (1 - p))` from probabilities clamped to `[1e-6, 1 - 1e-6]`. An fp16 sigmoid is exactly 0
   below about -17, and `clamp` has zero gradient outside its range, so a pixel pushed that far negative never got a gradient
   again. Fix: train on logits
