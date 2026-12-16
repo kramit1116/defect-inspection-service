@@ -98,3 +98,8 @@ b5_iw_a.pt, 2 views, scale 2). Validation split 1,708 images (seed 42, 15%). Tea
 - R5 training now uses logits (not clamped fp16 probabilities); no Kaggle rerun yet, so README numbers are from the old loss.
 - R6 `BodyLimit` middleware (413 before parsing). R7 format fixed. R8 fixed. R10 review stores the decoded PNG.
 - R9: old `results/real/load_*.json` have no commit field; `load.py` now records commit, settings and CPU count.
+
+## 2026-12-16 measure stage (logits loss rerun)
+- Kernel defect-distill rerun with the logits loss (job -11) collected (job -12). Distilled student micro 0.721 (honest 2-fold), same as before; gt-only student now trains for c and d (micro 0.467) but a and b stay at probability 0, cause unknown. INT8 still rejected.
+- Assembled `student/2` with `scripts/assemble_model.py`, served with `ORT_THREADS=4`: 15.8 img/s at c1 (p50 61 ms), 22.1 img/s at c8 (p50 359 ms); MAX_BATCH 1/4/8 compared. README load table, cost line and R5/R4 notes updated; no "pending" left.
+- Next: final review stage.
